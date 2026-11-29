@@ -348,8 +348,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .t-name{margin:2px 0 4px;font:700 clamp(26px,4.4vw,38px)/1 var(--f-display);text-transform:uppercase}
 .t-sub{color:#d9d9d9;font:12px/1.4 var(--f-mono)}
 .t-head .kicker{color:var(--orange)}
-.t-zone{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 9px;border-radius:999px;background:#ffffff1f;font:700 10px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
-.t-zone i{width:9px;height:9px;border-radius:50%;background:var(--zone)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .kpi{padding:12px 8px;border-radius:12px;background:var(--paper-2);text-align:center}
@@ -722,7 +720,8 @@ async function loadScores(){
 /* ---------- Clasificación ---------- */
 const teamKey=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 // Zonas por defecto si la fuente no indica la clasificación europea / descenso.
-function fallbackZone(pos,total){if(pos<=4)return{color:'#1a56db',description:'Liga de Campeones'};if(pos===5)return{color:'#f59e0b',description:'Europa League'};if(pos===6)return{color:'#10b981',description:'Conference League'};if(total>=18&&pos>total-3)return{color:'#dc2626',description:'Descenso'};return null}
+function fallbackZone(pos,total){if(total>=18&&pos>total-3)return{color:'#dc2626',description:'Descenso'};return null}
+const EURO_RE=/champions|europa|conference|uefa|europe/i;
 function renderTable(entries){
  window.teamLogoByName=new Map();
  for(const entry of (entries||[])){const t=entry.team||{},src=logo(t);[t.displayName,t.name,t.shortDisplayName,t.abbreviation,t.nickname,t.location].filter(Boolean).forEach(n=>{if(src)window.teamLogoByName.set(teamKey(n),src);if(t.id)TEAM_ID_BY_NAME.set(teamKey(n),String(t.id))})}
@@ -739,7 +738,8 @@ function renderTable(entries){
   const s=Object.fromEntries((r.stats||[]).map(x=>[String(x.name||x.displayName||'').toLowerCase().replace(/[^a-z]/g,''),x.value??x.displayValue]));
   const get=ks=>{for(const k of ks)if(s[k]!=null)return s[k];return '—'};
   const pos=Number.isFinite(rankOf(r))&&rankOf(r)<999?rankOf(r):i+1;
-  const note=r.note?.color?{color:r.note.color.startsWith('#')?r.note.color:'#'+r.note.color,description:r.note.description||''}:(sourceHasNotes?null:fallbackZone(pos,entries.length));
+  const srcNote=r.note?.color&&!EURO_RE.test(r.note.description||'')?{color:r.note.color.startsWith('#')?r.note.color:'#'+r.note.color,description:/relegat/i.test(r.note.description||'')?'Descenso':(r.note.description||'')}:null;
+  const note=sourceHasNotes?srcNote:fallbackZone(pos,entries.length);
   const tr=el('tr');
   const tdPos=el('td','pos',String(pos));
   if(note){tdPos.style.setProperty('--zone',note.color);tdPos.title=note.description;if(note.description&&!zones.has(note.description))zones.set(note.description,note.color)}
@@ -824,22 +824,28 @@ function initialsAvatar(name){
 const PAGES_FOTOS='https://g4tio.github.io/Apps/liga/';
 // Foto en Wikipedia: busca el artículo del futbolista y usa su imagen principal.
 // Resultados guardados en el navegador 14 días (también los que no tienen foto) para no repetir consultas.
-const PHOTO_KEY='ligaFotosWiki1',PHOTO_TTL=14*864e5;
+const PHOTO_KEY='ligaFotosWiki2',PHOTO_TTL=14*864e5;
 let wikiCache={};try{wikiCache=JSON.parse(localStorage.getItem(PHOTO_KEY)||'{}')}catch{}
 let wikiSaveTimer=0;
 function saveWikiCache(){clearTimeout(wikiSaveTimer);wikiSaveTimer=setTimeout(()=>{try{localStorage.setItem(PHOTO_KEY,JSON.stringify(wikiCache))}catch{}},500)}
 const wikiPending=new Map();let wikiActive=0;const wikiWaiting=[];
 function wikiSlot(){return new Promise(r=>{if(wikiActive<4){wikiActive++;r()}else wikiWaiting.push(r)})}
 function wikiDone(){const n=wikiWaiting.shift();if(n)n();else wikiActive--}
-async function wikiSearch(lang,name){
- const q=name+(lang==='es'?' futbolista':' footballer');
- const url=`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=4&gsrsearch=${encodeURIComponent(q)}&prop=pageimages&piprop=thumbnail&pithumbsize=320`;
+// Solo se acepta un artículo si: 1) su título contiene TODAS las palabras del nombre del jugador
+// (no solo el apellido), y 2) su descripción corta lo identifica como futbolista.
+// Si hay dudas no se usa foto (se muestran las iniciales): es mejor sin foto que con la persona equivocada.
+const FOOTBALLER_RE=/futbolista|footballer|soccer|association football|portero|guardameta|goalkeeper|centrocampista|delantero|defensa central|lateral/i;
+async function wikiSearch(lang,name,team){
+ const q=name+(lang==='es'?' futbolista':' footballer')+(team?' '+team:'');
+ const url=`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=6&gsrsearch=${encodeURIComponent(q)}&prop=pageimages|description&piprop=thumbnail&pithumbsize=320`;
  const d=await json(url,10000);
  const pages=Object.values(d?.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
- const toks=normName(name).split(' ').filter(t=>t.length>2);
- const surname=toks[toks.length-1]||normName(name);
- // El título del artículo debe contener el apellido (o el apodo) para evitar fotos de otra persona.
- const hit=pages.find(p=>p.thumbnail?.source&&normName(p.title).split(' ').includes(surname)&&!/desambig|disambig/i.test(p.title));
+ const toks=normName(name).split(' ').filter(Boolean);
+ const hit=pages.find(p=>{
+  if(!p.thumbnail?.source||/desambig|disambig/i.test(p.title))return false;
+  const title=normName(String(p.title).replace(/\([^)]*\)/g,' ')).split(' ');
+  return toks.every(t=>title.includes(t))&&FOOTBALLER_RE.test(p.description||'')&&!/\.svg(\/|$)/i.test(p.thumbnail.source);
+ });
  return hit?.thumbnail?.source||'';
 }
 function wikiPhoto(name){
@@ -1319,6 +1325,16 @@ async function renderMatchSheet(v,fill,alive){
 }
 
 /* ---------- Ficha de equipo ---------- */
+// El calendario de un club en ESPN mezcla competiciones (Champions, Copa, amistosos…).
+// Se deja solo LaLiga: se descarta lo que la fuente marque como otra competición y,
+// cuando hay clasificación, también los partidos contra equipos que no están en LaLiga.
+function isLaLigaEvent(e){
+ const c=e?.competitions?.[0]||{};
+ const tags=[e?.league?.slug,e?.league?.abbreviation,e?.league?.name,c.league?.slug,c.league?.name,e?.season?.slug,e?.seasonType?.name,c.type?.abbreviation,c.type?.text,...(c.notes||[]).map(n=>n.headline),e?.name].filter(Boolean).join(' ');
+ if(/champions|uefa|europa|conference|copa|cup|supercopa|super cup|friendly|amistoso|trofeo|trophy|nations|mundial|world cup/i.test(tags))return false;
+ if(TEAM_STANDING.size){const ids=(c.competitors||[]).map(x=>String(x.team?.id||''));if(ids.length===2&&!ids.every(id=>TEAM_STANDING.has(id)))return false}
+ return true;
+}
 function flatRoster(r){const a=r?.athletes||r?.team?.athletes||[];return a.flatMap(x=>Array.isArray(x?.items)?x.items:[x]).filter(p=>p&&(p.displayName||p.fullName))}
 function posGroup(p){const s=String(p?.abbreviation||p?.name||p?.displayName||'').toLowerCase();if(/^g|goal/.test(s))return 'Porteros';if(/^d|defen|back/.test(s))return 'Defensas';if(/^m|mid/.test(s))return 'Centrocampistas';if(/^f|forw|strik|wing|att/.test(s))return 'Delanteros';return 'Plantilla'}
 function translateStanding(s){const m=/(\d+)(?:st|nd|rd|th)\s+in\s+(.+)/i.exec(String(s||''));return m?`${m[1]}.º en ${m[2]}`:String(s||'')}
@@ -1349,8 +1365,7 @@ async function renderTeamSheet(v,fill){
  const sub=[team.standingSummary?translateStanding(team.standingSummary):'',team.location&&team.location!==name?team.location:''].filter(Boolean).join(' · ');
  const nodes=[h('div',{class:'t-head',style:`--team:${color}`},
   h('div',{class:'t-logo'},teamImg(team.logos?team:{logo:cache.logo},76)),
-  h('div',{},h('span',{class:'kicker',text:'Ficha del club'}),h('h3',{class:'t-name',text:name}),sub?h('div',{class:'t-sub',text:sub}):null,
-   st?.zone?.description?h('span',{class:'t-zone',style:`--zone:${st.zone.color}`},h('i'),st.zone.description):null))];
+  h('div',{},h('span',{class:'kicker',text:'Ficha del club'}),h('h3',{class:'t-name',text:name}),sub?h('div',{class:'t-sub',text:sub}):null))];
 
  const rec=Object.fromEntries((team.record?.items?.[0]?.stats||[]).map(s=>[s.name,s.value]));
  const val=(a,b)=>a!=null&&a!=='—'?a:(b??'—');
@@ -1365,7 +1380,7 @@ async function renderTeamSheet(v,fill){
 
  // Partidos: calendario del club + lo ya consultado en el marcador general.
  const byId=new Map();
- for(const e of [...(sr.value?.events||[]),...recentEvents.map(m=>m.e)]){const m=unpack(e);if(!m.home||!m.away)continue;if(![m.home,m.away].some(c=>String(c.team?.id)===v.id))continue;byId.set(String(e.id||e.date),m)}
+ for(const e of [...(sr.value?.events||[]).filter(isLaLigaEvent),...recentEvents.map(m=>m.e)]){const m=unpack(e);if(!m.home||!m.away)continue;if(![m.home,m.away].some(c=>String(c.team?.id)===v.id))continue;byId.set(String(e.id||e.date),m)}
  const all=[...byId.values()],state=m=>m.e?.status?.type?.state||m.c?.status?.type?.state||'';
  const past=all.filter(m=>state(m)==='post').sort((a,b)=>new Date(b.e.date)-new Date(a.e.date));
  const live=all.filter(m=>state(m)==='in');
@@ -1392,6 +1407,8 @@ async function renderTeamSheet(v,fill){
 
 /* ---------- Ficha de jugador ---------- */
 const PLAYER_STAT_ES={totalGoals:'Goles',goals:'Goles',goalAssists:'Asistencias',assists:'Asistencias',appearances:'Partidos',gamesPlayed:'Partidos',starts:'Titular',subIns:'Desde el banco',minutes:'Minutos',totalShots:'Tiros',shotsOnTarget:'Tiros a puerta',foulsCommitted:'Faltas cometidas',foulsSuffered:'Faltas recibidas',yellowCards:'Amarillas',redCards:'Rojas',offsides:'Fueras de juego',saves:'Atajadas',goalsConceded:'Goles recibidos',cleanSheet:'Porterías a cero',shotsFaced:'Tiros recibidos'};
+const STAT_LABEL_RE=[[/starts.*sub/i,'Titular (suplente)'],[/^starts?$/i,'Titular'],[/sub.*(in|app)/i,'Desde el banco'],[/appear/i,'Partidos'],[/assist/i,'Asistencias'],[/goals? conceded|goals against/i,'Goles recibidos'],[/clean ?sheet/i,'Porterías a cero'],[/saves?/i,'Atajadas'],[/shots on (goal|target)/i,'Tiros a puerta'],[/shots/i,'Tiros'],[/fouls? (committed)?$|fouls committed/i,'Faltas cometidas'],[/fouls? (suffered|drawn)/i,'Faltas recibidas'],[/yellow/i,'Amarillas'],[/red/i,'Rojas'],[/offside/i,'Fueras de juego'],[/minutes/i,'Minutos'],[/goals?/i,'Goles']];
+function statLabel(name,display){if(PLAYER_STAT_ES[name])return PLAYER_STAT_ES[name];const t=String(display||name||'');for(const [re,es] of STAT_LABEL_RE)if(re.test(t))return es;return t}
 const POSITION_ES={forward:'Delantero',midfielder:'Centrocampista',defender:'Defensa',goalkeeper:'Portero',attacker:'Delantero'};
 const posEs=p=>{const n=String(p?.displayName||p?.name||'');return POSITION_ES[n.toLowerCase()]||n};
 async function findPlayerId(name,teamId){
@@ -1428,21 +1445,20 @@ async function renderPlayerSheet(v,fill){
  const nodes=[h('div',{class:'p-head'},img,h('div',{},h('span',{class:'kicker',text:'Ficha del jugador'}),h('h3',{class:'p-name',text:name}),teamBtn,tags.length?h('div',{class:'p-tags'},tags.map(t=>h('span',{class:'badge alt',text:t}))):null))];
  if(v.goals!=null)nodes.push(h('div',{class:'p-goals'},h('b',{text:String(v.goals)}),h('span',{text:(Number(v.goals)===1?'GOL':'GOLES')+' EN LALIGA'+(v.rank?` · ${v.rank}.º EN LA TABLA DE GOLEADORES`:'')})));
 
- const summary=(a.statsSummary?.statistics||[]).filter(s=>s.displayValue!=null);
- if(summary.length)nodes.push(section('Estadísticas de la temporada',h('div',{class:'kpis'},summary.slice(0,8).map(s=>h('div',{class:'kpi'},h('b',{text:s.displayValue}),h('span',{text:PLAYER_STAT_ES[s.name]||s.displayName||s.shortDisplayName||s.name}))))));
-
- const os=ov?.statistics;
- if(os?.splits?.length&&(os.names||os.labels)?.length){
-  const cols=(os.names||os.labels).map((n,i)=>PLAYER_STAT_ES[n]||os.labels?.[i]||n);
-  nodes.push(section('Por competición',h('div',{class:'split-wrap'},h('table',{class:'split-table'},
-   h('thead',{},h('tr',{},h('th',{text:'Competición'}),cols.map(c=>h('th',{text:c})))),
-   h('tbody',{},os.splits.map(sp=>h('tr',{},h('td',{text:sp.displayName||''}),(sp.stats||[]).map(x=>h('td',{text:String(x)})))))))));
- }
+ // Solo LaLiga: se busca la fila de LaLiga en el desglose por competición; si no existe,
+ // se usa el resumen de ESPN para la liga española.
+ const os=ov?.statistics,names=os?.names||[],labels=os?.labels||[],dnames=os?.displayNames||[];
+ const ligaSplit=(os?.splits||[]).find(sp=>/laliga|la liga|primera|spanish/i.test(sp.displayName||'')&&!EURO_RE.test(sp.displayName||''));
+ let kpis=[];
+ if(ligaSplit)kpis=(ligaSplit.stats||[]).map((val,i)=>({label:statLabel(names[i],dnames[i]||labels[i]),value:String(val)}));
+ else kpis=(a.statsSummary?.statistics||[]).filter(x=>x.displayValue!=null).map(x=>({label:statLabel(x.name,x.displayName||x.shortDisplayName),value:x.displayValue}));
+ kpis=kpis.filter(k=>k.label&&k.value!=='');
+ if(kpis.length)nodes.push(section('Temporada en LaLiga',h('div',{class:'kpis'},kpis.slice(0,8).map(k=>h('div',{class:'kpi'},h('b',{text:k.value}),h('span',{text:k.label}))))));
  const birth=a.displayDOB||(a.dateOfBirth?dateGT(a.dateOfBirth,{day:'2-digit',month:'long',year:'numeric'}):'');
  const place=a.displayBirthPlace||[a.birthPlace?.city,a.birthPlace?.country].filter(Boolean).join(', ');
  const facts=[['Posición',posEs(a.position)],['Dorsal',a.jersey||''],['Edad',a.age?a.age+' años':''],['Nacimiento',birth],['Lugar de nacimiento',place],['Nacionalidad',a.citizenship||a.citizenshipCountry?.name||a.flag?.alt||''],['Altura',a.displayHeight||''],['Peso',a.displayWeight||''],['Equipo',tName]];
  if(facts.some(([k,x])=>x&&k!=='Equipo'))nodes.push(section('Datos personales',factsGrid(facts)));
- if(!id||(!summary.length&&!os&&!a.position))nodes.push(h('p',{class:'note',text:'La fuente no tiene una ficha detallada de este jugador; se muestran los datos disponibles.'}));
+ if(!id||(!kpis.length&&!a.position))nodes.push(h('p',{class:'note',text:'La fuente no tiene una ficha detallada de este jugador; se muestran los datos disponibles.'}));
  fill(nodes);
 }
 
