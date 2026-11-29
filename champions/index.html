@@ -1458,10 +1458,13 @@ function closeLb(){$('#lb').classList.remove('open');$('#lbFig').innerHTML=''}
 // Con una clave gratuita de la API de YouTube se busca el resumen de cada partido y se integra en su ficha.
 // Sin clave se ofrece el botón para abrir la búsqueda del resumen en YouTube.
 const HLC=store.get('ucl-hl',{});
-const ytKey=()=>store.get('ucl-yt-key','');
+// Si ya configuraste una clave en la app del Barça (mismo sitio), se reutiliza
+const barcaYtKey=()=>{try{return(localStorage.getItem('barcaPulseYoutubeApiKey')||'').trim()}catch{return ''}};
+const ytKey=()=>store.get('ucl-yt-key','')||barcaYtKey();
+const ytRegion=()=>{const r=String(navigator.language||'').split('-')[1]||'';return /^[A-Za-z]{2}$/.test(r)?r.toUpperCase():''};
 const decodeHTML=x=>{const t=document.createElement('textarea');t.innerHTML=x||'';return t.value};
 async function ytSearchApi(q,extra=''){
-  const u=`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&order=relevance&q=${encodeURIComponent(q)}${extra}&key=${encodeURIComponent(ytKey())}`;
+  const u=`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&order=relevance&relevanceLanguage=es${ytRegion()?'&regionCode='+ytRegion():''}&q=${encodeURIComponent(q)}${extra}&key=${encodeURIComponent(ytKey())}`;
   const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
   try{const r=await fetch(u,{signal:c.signal});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d?.error?.message||('HTTP '+r.status));return d}finally{clearTimeout(t)}
 }
@@ -1486,7 +1489,7 @@ async function renderHighlightBox(m){
   if(ytKey()&&!HLC[m.id]?.id)el.innerHTML=head+'<div class="sk" style="aspect-ratio:16/9;max-height:320px"></div>';
   let v=null,err='';try{v=await findHighlight(m)}catch(e){err=e.message}
   if(!el.isConnected)return;
-  if(v){el.innerHTML=`${head}<div class="hl-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0&modestbranding=1&playsinline=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  if(v){el.innerHTML=`${head}<div class="hl-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0&modestbranding=1&playsinline=1${/^https?:$/.test(location.protocol)?'&origin='+encodeURIComponent(location.origin):''}" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
     <div class="hl-meta"><b>${esc(v.title)}</b><small>${esc(v.channel)} · <a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">Abrir en YouTube</a> · <a href="${esc(ytSearch(m))}" target="_blank" rel="noopener">Buscar otro resumen</a></small></div>`;return}
   el.innerHTML=cta(!ytKey()?'Para ver el resumen aquí mismo, agrega una clave gratuita de YouTube en <a href="#" data-sources>Fuentes de datos</a>.':err?`No se pudo buscar el video (${esc(err)}).`:'Todavía no se encontró un resumen publicado de este partido.');
 }
@@ -1501,7 +1504,7 @@ function openSources(){
    ${row('Estadísticas de jugadores',pr&&pr.total?(pr.done>=pr.total?'on':'wait'):'',pr&&pr.total?`Calculadas partido a partido con los datos de ESPN: ${Math.min(pr.done,pr.total)} de ${pr.total} partidos procesados. Se guardan en este navegador para cargar más rápido.`:'Se calculan partido a partido cuando ESPN responde.')}
    ${row('2. football-data.org (respaldo opcional)',S.source==='fd'?'on':String(st.fd).startsWith('error')?'err':'',`Se usa si ESPN no responde. Necesita una clave personal gratuita. ${key?'Hay una clave guardada en este navegador.':'Sin clave configurada.'}${String(st.fd).startsWith('error')?' Último intento: '+esc(st.fd)+'.':''}`)}
    <div class="tools" style="margin:4px 0 14px 22px"><input class="inp" id="fdKey" type="password" autocomplete="off" placeholder="Tu clave de football-data.org" value="${esc(key)}" style="flex:1;min-width:200px"><button class="btn sm" id="fdSave">Guardar y probar</button>${key?'<button class="btn ghost sm" id="fdDel">Quitar</button>':''}<a class="btn ghost sm" href="https://www.football-data.org/client/register" target="_blank" rel="noopener">Obtener clave gratis</a></div>
-   ${row('Highlights de YouTube (opcional)',ytKey()?'on':'',`Con una clave gratuita de la API de YouTube, la ficha de cada partido finalizado muestra su resumen integrado. ${ytKey()?'Hay una clave guardada en este navegador.':'Sin clave: se ofrece un botón para abrir el resumen en YouTube.'}`)}
+   ${row('Highlights de YouTube (opcional)',ytKey()?'on':'',`Con una clave gratuita de la API de YouTube, la ficha de cada partido finalizado muestra su resumen integrado. ${store.get('ucl-yt-key','')?'Hay una clave guardada en este navegador.':barcaYtKey()?'Se usa la clave que ya configuraste en la app del Barça.':'Sin clave: se ofrece un botón para abrir el resumen en YouTube.'}`)}
    <div class="tools" style="margin:4px 0 14px 22px"><input class="inp" id="ytKey" type="password" autocomplete="off" placeholder="Tu clave de la API de YouTube" value="${esc(ytKey())}" style="flex:1;min-width:200px"><button class="btn sm" id="ytSave">Guardar y probar</button>${ytKey()?'<button class="btn ghost sm" id="ytDel">Quitar</button>':''}<a class="btn ghost sm" href="https://developers.google.com/youtube/v3/getting-started" target="_blank" rel="noopener">Cómo obtener la clave</a></div>
    ${row('3. Copia guardada en este navegador',S.source==='snap'?'on':'',snap?`Última copia: ${esc(fmt(snap,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}. Se muestra si ninguna fuente responde.`:'Todavía no hay copia guardada.')}
    ${row('4. Datos de ejemplo',S.demo?'on':'','Solo si no responde ninguna fuente y no hay copia guardada. Siempre se indica con un aviso.')}

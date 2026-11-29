@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);          // localStorage: favoritos, copia guardada y estadísticas
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportMultipleWindows(false);    // los enlaces target=_blank pasan por shouldOverrideUrlLoading
-        s.setUserAgentString(s.getUserAgentString() + " ChampionsHubApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " ChampionsHubApp/1.2");
 
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setWebViewClient(new WebViewClient() {
