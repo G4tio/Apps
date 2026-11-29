@@ -1029,6 +1029,8 @@ a.pl:hover .shirt { transform: scale(1.1); }
 .welcome-logos { grid-template-columns: repeat(4, 54px); }
 .up-item { grid-template-columns: 74px 1fr auto; }
 .summary-item .form { flex-direction: row; margin-top: 4px; }
+.hp.src-commons img { object-fit: cover; object-position: top center; border-radius: 22px; width: 62%; left: auto; right: 4%; box-shadow: var(--shadow-lg); }
+.ld-photo.src-commons img, .pc-photo.src-commons img { object-fit: cover; border-radius: 14px; width: 60%; height: 86%; left: auto; right: 6px; top: auto; bottom: 6px; }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -1440,7 +1442,8 @@ function loadSummary(m) {
 }
 
 /* ---------- Fotos y textos complementarios (TheSportsDB, Wikipedia) ---------- */
-const PH_KEY = 'bcp.photos', PH_TTL = 7 * 864e5, MISS_TTL = 2 * 864e5;
+['bcp.photos', 'bcp.wiki'].forEach(k => { try { localStorage.removeItem(k); } catch (_) { } });
+const PH_KEY = 'bcp.photos.v2', PH_TTL = 7 * 864e5, MISS_TTL = 2 * 864e5;
 const phCache = store.get(PH_KEY, {});
 const savePh = () => { const e = Object.entries(phCache).sort((a, b) => b[1].t - a[1].t).slice(0, 500); store.set(PH_KEY, Object.fromEntries(e)); };
 function canLoad(url, ms = 8000) {
@@ -1453,28 +1456,84 @@ function canLoad(url, ms = 8000) {
 /* Cola: TheSportsDB y Wikipedia limitan las ráfagas de peticiones */
 const q = { list: [], active: 0 };
 const slot = () => new Promise(r => { const go = () => { q.active++; r(() => { q.active--; q.list.length && q.list.shift()(); }); }; q.active < 3 ? go() : q.list.push(go); });
+/* Partículas que no cuentan para verificar un nombre */
+const NAME_STOP = new Set(['de', 'del', 'la', 'las', 'los', 'da', 'do', 'dos', 'van', 'von', 'der', 'den', 'ter', 'le', 'el', 'y', 'e', 'jr', 'junior']);
+const nameTokens = n => normName(n).split(' ').filter(w => w.length > 1 && !NAME_STOP.has(w));
+/* Todas las palabras del nombre deben aparecer en el texto (evita homónimos: «Joan García» ≠ «Luis García») */
+const hasAllNames = (name, text) => { const t = ' ' + normName(text) + ' ', w = nameTokens(name); return w.length > 0 && w.every(x => t.includes(' ' + x + ' ')); };   // palabra completa: «Rodri» ≠ «Rodrigo»
+
+/* TheSportsDB: solo se acepta la ficha del FC Barcelona (no Barcelona SC, ni filial, ni femenino) */
 async function tsdbPlayer(name) {
   const d = await getJSON(`https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p=${encodeURIComponent(name)}`, 10000);
-  const list = (d.player || []).filter(x => /soccer/i.test(x.strSport || 'soccer'));
-  return list.find(x => /barcelona/i.test(x.strTeam || '') && !/femen|women|atl[eè]tic/i.test(x.strTeam || '')) || (list.length === 1 && normName(list[0].strPlayer) === normName(name) ? list[0] : null);
+  return (d.player || []).find(x => /soccer/i.test(x.strSport || 'soccer') && /^(fc )?barcelona$/i.test(String(x.strTeam || '').trim())
+    && !/female|women/i.test(x.strGender || '') && hasAllNames(name, x.strPlayer)) || null;
 }
-const WK_KEY = 'bcp.wiki', wkCache = store.get(WK_KEY, {});
+
+/* Wikimedia Commons: fotos del jugador con la camiseta del Barça.
+   Se exige: (1) todas las palabras del nombre en el título o la descripción, (2) una mención al FC Barcelona,
+   (3) que no sea con la selección ni con otro club, y se prefiere la más reciente. */
+const OTHER_TEAM = /selecci|national (football )?team|nationalmannschaft|reprezentacja|seleção|équipe de france|\bu-?(1[5-9]|2[0-3])\b|sub-?(1[5-9]|2[0-3])\b|olympic|olímpic|bayern|borussia|dortmund|real madrid|atl[eé]tico|\bpsg\b|paris saint|arsenal|chelsea|leeds|wolfsburg|juventus|\bmilan\b|\binter\b|manchester|liverpool|tottenham|brighton|valencia cf|sevilla|girona|las palmas|sporting|benfica|ajax|lyon|marseille|monaco|napoli|\broma\b|lazio|celtic|rangers|al-?nassr|al-?hilal|newcastle|aston villa|everton|leverkusen|leipzig|feyenoord|\bpsv\b|\bporto\b|betis|villarreal|osasuna|athletic (club|bilbao)|real sociedad|espanyol|mallorca|celta|getafe|rayo vallecano|alav[eé]s|legan[eé]s|valladolid|wolverhampton|fulham|west ham|crystal palace|nottingham|bournemouth|brentford|southampton/i;
+const FCB_RE = /fc barcelona|futbol club barcelona|fútbol club barcelona|\bbar[çc]a\b|\bfcb\b|barcelona (players|squad|team|training|first team)|camp nou|montju[iï]c|joan gamper/i;
+const COMMONS_KEY = 'bcp.commons.v2', cmCache = store.get(COMMONS_KEY, {});
+const stripHTML = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
+async function commonsBarca(name) {
+  const key = normName(name), c = cmCache[key];
+  if (c && Date.now() - c.t < (c.v ? PH_TTL : MISS_TTL)) return c.v;
+  let best = null;
+  for (const qv of [`${name} FC Barcelona`, `${name} Barcelona`]) {
+    const done = await slot();
+    try {
+      const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20' +
+        `&gsrsearch=${encodeURIComponent(qv + ' filetype:bitmap')}&prop=imageinfo&iiprop=url|extmetadata|size|mime&iiurlwidth=640` +
+        '&iiextmetadatafilter=ImageDescription|ObjectName|Categories|Artist|LicenseShortName|DateTimeOriginal|DateTime&iiextmetadatalanguage=es';
+      const d = await getJSON(url, 10000);
+      for (const pg of Object.values(d.query?.pages || {})) {
+        const ii = pg.imageinfo?.[0]; if (!ii || !/jpe?g|png|webp/i.test(ii.mime || '')) continue;
+        const md = ii.extmetadata || {}, title = String(pg.title || '').replace(/^File:/i, '').replace(/\.[a-z]+$/i, '');
+        const desc = stripHTML(md.ImageDescription?.value) + ' ' + stripHTML(md.ObjectName?.value);
+        const cats = String(md.Categories?.value || '').replace(/\|/g, ' · ');
+        const text = `${title} ${desc}`;
+        if (!hasAllNames(name, `${title} ${desc} ${cats}`)) continue;                 // es el jugador
+        if (!FCB_RE.test(`${text} ${cats}`)) continue;                                // con el Barça
+        if (OTHER_TEAM.test(text.replace(/fc barcelona/ig, ''))) continue;            // no con la selección ni con otro club
+        if ((ii.width || 0) < 300 || (ii.height || 0) < 300) continue;
+        const year = Number(String(md.DateTimeOriginal?.value || md.DateTime?.value || '').match(/(19|20)\d\d/)?.[0]) || 0;
+        let score = year;                                                             // lo más reciente primero
+        if (hasAllNames(name, title)) score += 30;                                    // nombre en el título del archivo
+        if (/fc barcelona|bar[çc]a/i.test(title)) score += 20;                        // Barça en el título
+        if (/players of fc barcelona|fc barcelona (players|squad)/i.test(cats)) score += 10;
+        if (ii.height >= ii.width) score += 5;                                        // retrato vertical
+        if (!best || score > best.score) best = { score, u: ii.thumburl || ii.url, link: ii.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(pg.title)}`,
+          author: stripHTML(md.Artist?.value).replace(/\s+/g, ' ').trim().slice(0, 60), license: md.LicenseShortName?.value || 'CC BY-SA', year };
+      }
+    } catch (_) { } finally { done(); }
+    if (best) break;
+  }
+  const v = best ? { u: best.u, src: 'commons', credit: `${best.author ? best.author + ' · ' : ''}${best.license} · Wikimedia Commons${best.year ? ' (' + best.year + ')' : ''}`, link: best.link } : null;
+  cmCache[key] = { v, t: Date.now() };
+  store.set(COMMONS_KEY, Object.fromEntries(Object.entries(cmCache).sort((a, b) => b[1].t - a[1].t).slice(0, 300)));
+  return v;
+}
+
+const WK_KEY = 'bcp.wiki.v2', wkCache = store.get(WK_KEY, {});
 const saveWk = () => { const e = Object.entries(wkCache).sort((a, b) => b[1].t - a[1].t).slice(0, 120); store.set(WK_KEY, Object.fromEntries(e)); };
-/* Busca un artículo de Wikipedia y comprueba que trate del tema (evita homónimos) */
-async function wiki(query, { hint = '', check = /./, must = '' } = {}) {
-  const key = normName(query + '|' + hint);
+/* Busca un artículo de Wikipedia y comprueba que trate del tema.
+   `strict`: todas las palabras de `must` (o de la búsqueda) deben estar en el título del artículo. */
+async function wiki(query, { hint = '', check = /./, must = '', strict = false } = {}) {
+  const key = normName(query + '|' + hint + (strict ? '|s' : ''));
   const c = wkCache[key]; if (c && Date.now() - c.t < (c.v ? PH_TTL : MISS_TTL)) return c.v;
   let v = null;
   for (const lang of ['es', 'en']) {
     const done = await slot();
     try {
       const h = lang === 'es' ? hint : ({ futbolista: 'footballer', 'club de fútbol': 'football club', estadio: 'stadium' }[hint] || hint);
-      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent((query + ' ' + h).trim())}` +
+      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&generator=search&gsrlimit=5&gsrsearch=${encodeURIComponent((query + ' ' + h).trim())}` +
         `&prop=pageimages|description|extracts|info&inprop=url&exintro=1&explaintext=1&exsentences=6&piprop=thumbnail|name&pithumbsize=500`;
       const d = await getJSON(url, 10000);
       const pages = Object.values(d.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
       const words = normName(must || query).split(' ').filter(w => w.length > 2);
-      const pg = pages.find(x => check.test(`${x.description || ''} ${x.extract || ''}`.slice(0, 400)) && (!words.length || words.some(w => normName(x.title).includes(w))));
+      const okTitle = x => strict ? hasAllNames(must || query, x.title.replace(/\(.*?\)/g, '')) : (!words.length || words.some(w => normName(x.title).includes(w)));
+      const pg = pages.find(x => check.test(`${x.description || ''} ${x.extract || ''}`.slice(0, 400)) && okTitle(x));
       if (pg) { v = { lang, title: pg.title, url: pg.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(pg.title)}`, desc: pg.description || '', extract: pg.extract || '',
         thumb: pg.thumbnail?.source || '', file: pg.pageimage || '' }; }
     } catch (_) { } finally { done(); }
@@ -1484,26 +1543,30 @@ async function wiki(query, { hint = '', check = /./, must = '' } = {}) {
   return v;
 }
 const FOOT = /futbol|fútbol|football|soccer|portero|goalkeeper|defens|centrocampista|delantero|midfielder|forward|striker/i;
-/* Foto de jugador: ESPN → TheSportsDB → Wikimedia → iniciales. `cutout` prioriza el recorte sin fondo. */
+/* Biografía de un jugador del Barça: el artículo debe ser de un futbolista, llevar su nombre completo y mencionar al Barcelona */
+const playerWiki = name => wiki(name, { hint: 'futbolista', check: FOOT, strict: true }).then(w => w && /barcelona|bar[çc]a/i.test(w.extract + ' ' + w.desc) ? w : null);
+
+/* Foto de jugador.
+   Jugadores del Barça: TheSportsDB (ficha del FC Barcelona) → Wikimedia Commons (foto verificada con la camiseta del Barça)
+   → ESPN (foto oficial de su ficha) → iniciales.
+   Jugadores de otros equipos (rankings): solo ESPN, que va ligada al identificador del jugador. */
 const pending = new Map();
-function resolvePhoto(name, espnUrl, cutout = false) {
-  const k = normName(name) + (cutout ? '|c' : ''); if (!normName(name)) return Promise.resolve(null);
+function resolvePhoto(name, espnUrl, cutout = false, fcb = true) {
+  const k = normName(name) + (cutout ? '|c' : '') + (fcb ? '' : '|x'); if (!normName(name)) return Promise.resolve(null);
   const c = phCache[k]; if (c && Date.now() - c.t < (c.u ? PH_TTL : MISS_TTL)) return Promise.resolve(c.u ? c : null);
   if (pending.has(k)) return pending.get(k);
   const job = (async () => {
     let r = null;
-    const tryEspn = async () => { if (!r && espnUrl && await canLoad(espnUrl)) r = { u: espnUrl, src: 'espn', credit: 'ESPN' }; };
-    const tryTsdb = async () => {
-      if (r) return; const done = await slot();
-      try { const p = await tsdbPlayer(name); const u = p && (cutout ? (p.strCutout || p.strRender) : (p.strCutout || p.strThumb || p.strRender)); if (u && await canLoad(u)) r = { u, src: 'tsdb', cut: !!p.strCutout, credit: 'TheSportsDB', link: `https://www.thesportsdb.com/player/${p.idPlayer}` }; }
-      catch (_) { } finally { done(); }
-    };
-    const tryWiki = async () => {
-      if (r) return; const w = await wiki(name, { hint: 'futbolista', check: FOOT });
-      if (w?.thumb && await canLoad(w.thumb)) r = { u: w.thumb, src: 'wiki', credit: 'Wikimedia Commons · CC BY-SA', link: w.file ? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(w.file)}` : w.url };
-    };
-    if (cutout) { await tryTsdb(); await tryEspn(); } else { await tryEspn(); await tryTsdb(); }
-    await tryWiki();
+    if (fcb) {
+      const done = await slot();
+      try {
+        const p = await tsdbPlayer(name);
+        const u = p && (cutout ? (p.strCutout || p.strRender || p.strThumb) : (p.strCutout || p.strThumb || p.strRender));
+        if (u && await canLoad(u)) r = { u, src: 'tsdb', credit: 'TheSportsDB', link: `https://www.thesportsdb.com/player/${p.idPlayer}` };
+      } catch (_) { } finally { done(); }
+      if (!r) { const cm = await commonsBarca(name).catch(() => null); if (cm && await canLoad(cm.u)) r = cm; }
+    }
+    if (!r && espnUrl && await canLoad(espnUrl)) r = { u: espnUrl, src: 'espn', credit: 'ESPN' };
     phCache[k] = r ? { ...r, t: Date.now() } : { u: '', t: Date.now() }; savePh();
     return r;
   })();
@@ -1511,12 +1574,12 @@ function resolvePhoto(name, espnUrl, cutout = false) {
   return job;
 }
 /* Marcador de foto: muestra iniciales y se sustituye cuando alguna fuente responde */
-const photo = (name, espnUrl, cls = 'ph', cutout = false) =>
-  `<span class="${cls} ph-slot" data-pname="${esc(name)}" data-espn="${esc(espnUrl || '')}" ${cutout ? 'data-cut="1"' : ''}><span class="ph-ini">${esc(initials(name))}</span></span>`;
+const photo = (name, espnUrl, cls = 'ph', cutout = false, fcb = true) =>
+  `<span class="${cls} ph-slot" data-pname="${esc(name)}" data-espn="${esc(espnUrl || '')}" ${cutout ? 'data-cut="1"' : ''} ${fcb ? '' : 'data-ext="1"'}><span class="ph-ini">${esc(initials(name))}</span></span>`;
 function hydratePhotos(root = document) {
   $$('[data-pname]:not([data-ph])', root).forEach(el => {
     el.dataset.ph = '1';
-    resolvePhoto(el.dataset.pname, el.dataset.espn, !!el.dataset.cut).then(r => {
+    resolvePhoto(el.dataset.pname, el.dataset.espn, !!el.dataset.cut, !el.dataset.ext).then(r => {
       if (!r || !el.isConnected) return;
       el.innerHTML = `<img src="${esc(r.u)}" alt="${esc(el.dataset.pname)}" loading="lazy">`;
       el.classList.add('has-img', 'src-' + r.src);
@@ -1933,7 +1996,7 @@ V.player = async (el, r) => {
     </div>
     <section class="card" style="margin-top:var(--gap)" id="p-wiki">${secHead('Biografía', 'Wikipedia')}${skel(2, 60)}</section>`;
   paint(el);
-  fill('#p-wiki', wiki(p.name, { hint: 'futbolista', check: FOOT }), w => secHead('Biografía', 'Wikipedia') + wikiBlock(w, { eyebrow: 'Biografía', empty: 'No hay un artículo de Wikipedia verificable sobre este jugador.' }), { retry: false });
+  fill('#p-wiki', playerWiki(p.name), w => secHead('Biografía', 'Wikipedia') + wikiBlock(w, { eyebrow: 'Biografía', empty: 'No hay un artículo de Wikipedia verificable sobre este jugador.' }), { retry: false });
 };
 
 /* ----- Estadísticas ----- */
@@ -2020,9 +2083,9 @@ V.rankings = async (el, r) => {
     let list = d[cat] || []; if (only) list = list.filter(x => isFcb(x.team));
     if (!list.length) return stateEmpty(only ? 'Ningún jugador del Barça aparece en este ranking.' : 'Sin datos para este ranking.', 'medal');
     const top = list.slice(0, 3), rest = list.slice(3, 25);
-    return `<div class="rank-podium">${top.map((x, i) => `<a class="podium-card ${i === 0 ? 'first' : ''} ${isFcb(x.team) ? 'is-fcb' : ''}" href="${isFcb(x.team) ? playerLink(x) : teamHref(x.team)}">${photo(x.name, x.photo, 'pc-photo', true)}<span class="pc-rank">${i + 1}</span><div><span class="pc-val">${x.value}</span><b>${esc(x.name)}</b><small>${crest(x.team, 16, 'logo-xs')}${esc(x.team.name)}</small></div></a>`).join('')}</div>
+    return `<div class="rank-podium">${top.map((x, i) => `<a class="podium-card ${i === 0 ? 'first' : ''} ${isFcb(x.team) ? 'is-fcb' : ''}" href="${isFcb(x.team) ? playerLink(x) : teamHref(x.team)}">${photo(x.name, x.photo, 'pc-photo', true, isFcb(x.team))}<span class="pc-rank">${i + 1}</span><div><span class="pc-val">${x.value}</span><b>${esc(x.name)}</b><small>${crest(x.team, 16, 'logo-xs')}${esc(x.team.name)}</small></div></a>`).join('')}</div>
       ${rest.length ? `<section class="card"><div class="table-wrap"><table class="tbl"><thead><tr><th class="l">#</th><th class="l">Jugador</th><th class="l">Equipo</th><th>${CATS[cat].label}</th></tr></thead><tbody>
-      ${rest.map((x, i) => `<tr class="${isFcb(x.team) ? 'is-fcb' : ''}" data-href="${isFcb(x.team) ? playerLink(x) : teamHref(x.team)}"><td class="l">${i + 4}</td><td class="l"><span class="player-cell">${photo(x.name, x.photo, 'pcell')}${esc(x.name)}</span></td><td class="l"><span class="team-cell">${crest(x.team, 22)}${esc(x.team.name)}</span></td><td class="hi">${x.value}</td></tr>`).join('')}</tbody></table></div>${source('ESPN')}</section>` : source('ESPN')}`;
+      ${rest.map((x, i) => `<tr class="${isFcb(x.team) ? 'is-fcb' : ''}" data-href="${isFcb(x.team) ? playerLink(x) : teamHref(x.team)}"><td class="l">${i + 4}</td><td class="l"><span class="player-cell">${photo(x.name, x.photo, 'pcell', false, isFcb(x.team))}${esc(x.name)}</span></td><td class="l"><span class="team-cell">${crest(x.team, 22)}${esc(x.team.name)}</span></td><td class="hi">${x.value}</td></tr>`).join('')}</tbody></table></div>${source('ESPN')}</section>` : source('ESPN')}`;
   });
 };
 
@@ -2229,8 +2292,8 @@ function prefsHTML() {
 }
 function sourcesHTML() {
   return `<ul class="src-list"><li><b>ESPN</b><span>Calendario, resultados, clasificación, plantilla, líderes, estadísticas de partido, noticias y fotos.</span></li>
-    <li><b>TheSportsDB</b><span>Fotos recortadas de jugadores, datos del club y galería (imágenes aportadas por su comunidad).</span></li>
-    <li><b>Wikipedia y Wikimedia Commons</b><span>Biografías, historia del club y del estadio, y fotos con licencia CC BY-SA; se enlaza siempre el artículo o archivo original.</span></li>
+    <li><b>TheSportsDB</b><span>Fotos recortadas de jugadores (solo de su ficha del FC Barcelona), datos del club y galería (imágenes aportadas por su comunidad).</span></li>
+    <li><b>Wikipedia y Wikimedia Commons</b><span>Biografías, historia del club y del estadio. Fotos de jugadores con la camiseta del Barça, verificadas por nombre completo y club (se descartan las de la selección y de otros equipos), con autor y licencia enlazados.</span></li>
     <li><b>YouTube</b><span>Videos del canal oficial del FC Barcelona.</span></li>
     <li><b>FC Barcelona</b><span>Solo se enlazan sus páginas y canales oficiales; su contenido no se copia.</span></li></ul>`;
 }
@@ -2349,7 +2412,7 @@ document.addEventListener('click', async e => {
   if (act === 'search-open') { document.body.classList.add('search-open'); $('#search-input').focus(); }
   if (act === 'ics') { const m = S.matches.get(a.dataset.id); if (m) downloadICS([m], `barca-${dayKey(m.date)}.ics`); }
   if (act === 'ics-all') downloadICS(upcoming(a.dataset.comp || 'all'), 'barca-calendario.ics');
-  if (act === 'clear-cache') { ['bcp.photos', 'bcp.wiki', 'bcp.tsdbClub'].forEach(k => { try { localStorage.removeItem(k); } catch (_) { } }); Object.keys(phCache).forEach(k => delete phCache[k]); Object.keys(wkCache).forEach(k => delete wkCache[k]); toast('Datos guardados borrados'); }
+  if (act === 'clear-cache') { ['bcp.photos.v2', 'bcp.wiki.v2', 'bcp.commons.v2', 'bcp.tsdbClub'].forEach(k => { try { localStorage.removeItem(k); } catch (_) { } }); Object.keys(phCache).forEach(k => delete phCache[k]); Object.keys(wkCache).forEach(k => delete wkCache[k]); Object.keys(cmCache).forEach(k => delete cmCache[k]); toast('Datos guardados borrados'); }
 });
 document.addEventListener('change', async e => {
   const c = e.target.closest('[data-pref]'); if (!c) return;
