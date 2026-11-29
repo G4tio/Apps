@@ -1048,6 +1048,11 @@ a.pl:hover .shirt { transform: scale(1.1); }
 .hl-cap { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
 .hl-cap b { font-size: 12.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hl-cap small { font-size: 11px; color: var(--muted); }
+
+/* Retratos tipo oficial (recorte sin fondo) */
+.rcp.src-tsdb { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 22%, var(--bg-2)) 0%, color-mix(in srgb, var(--blue) 18%, var(--bg-2)) 100%); }
+.rcp.src-tsdb img, .rcp.src-espn img { object-fit: contain; object-position: bottom center; }
+.ph.src-tsdb, .pcell.src-tsdb { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 25%, var(--bg-2)), color-mix(in srgb, var(--blue) 20%, var(--bg-2))); }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -1460,7 +1465,41 @@ function loadSummary(m) {
 
 /* ---------- Fotos y textos complementarios (TheSportsDB, Wikipedia) ---------- */
 ['bcp.photos', 'bcp.wiki'].forEach(k => { try { localStorage.removeItem(k); } catch (_) { } });
-const PH_KEY = 'bcp.photos.v2', PH_TTL = 7 * 864e5, MISS_TTL = 2 * 864e5;
+/* Fotos tipo retrato oficial (recorte sin fondo, con la camiseta del club) de TheSportsDB,
+   emparejadas por el identificador de ESPN o por la ficha del jugador en el FC Barcelona.
+   Revisado el 2026-11-29: todas se subieron después de la llegada del jugador al club. */
+const PHOTO_MAP = {
+  '131634': ['34145396', 'https://r2.thesportsdb.com/images/media/player/cutout/f6c4oc1762289852.png', '2025-11'],   // Wojciech Szczesny · Barcelona
+  '187946': ['34172215', 'https://r2.thesportsdb.com/images/media/player/cutout/yfq89d1794916715.png', '2026-11'],   // Dominik Livaković · Barcelona
+  '297362': ['34195888', 'https://r2.thesportsdb.com/images/media/player/cutout/236o4b1762289648.png', '2025-11'],   // Joan Garcia · Barcelona
+  '128714': ['34172241', 'https://r2.thesportsdb.com/images/media/player/cutout/agfrk61726510225.png', '2024-09'],   // Eric García · Barcelona
+  '176399': ['34149735', 'https://r2.thesportsdb.com/images/media/player/cutout/zqjhte1771260324.png', '2026-02'],   // João Cancelo · Barcelona
+  '186430': ['34145493', 'https://r2.thesportsdb.com/images/media/player/cutout/ynkck21768321682.png', '2026-01'],   // Andreas Christensen · Barcelona
+  '231692': ['34165619', 'https://r2.thesportsdb.com/images/media/player/cutout/qea88i1726509803.png', '2024-09'],   // Jules Koundé · Barcelona
+  '323703': ['34193418', 'https://r2.thesportsdb.com/images/media/player/cutout/t5jg971788528301.png', '2026-09'],   // Alejandro Balde · Barcelona
+  '368992': ['34226456', 'https://r2.thesportsdb.com/images/media/player/cutout/tynei31768321729.png', '2026-01'],   // Pau Cubarsí · Barcelona
+  '403582': ['34259449', 'https://r2.thesportsdb.com/images/media/player/cutout/jr3ffq1787516050.png', '2026-08'],   // Xavi Espart · Barcelona
+  '219022': ['34167123', 'https://r2.thesportsdb.com/images/media/player/cutout/b8k6611726510284.png', '2024-09'],   // Frenkie de Jong · Barcelona
+  '227765': ['34168363', 'https://r2.thesportsdb.com/images/media/player/cutout/s9hzoh1725611346.png', '2024-09'],   // Dani Olmo · Barcelona
+  '354334': ['34219811', 'https://r2.thesportsdb.com/images/media/player/cutout/4skahz1761512602.png', '2025-10'],   // Fermín · Barcelona
+  '376423': ['34246624', 'https://r2.thesportsdb.com/images/media/player/cutout/wm6np51768321476.png', '2026-01'],   // Marc Bernal · Barcelona
+  '403575': ['34259456', 'https://r2.thesportsdb.com/images/media/player/cutout/kowfbh1793735087.png', '2026-11'],   // Brian Fariñas · Barcelona
+  '217289': ['34160962', 'https://r2.thesportsdb.com/images/media/player/cutout/jcifyz1789725894.png', '2026-09'],   // Gabriel Jesus · Barcelona
+  '231050': ['34163304', 'https://r2.thesportsdb.com/images/media/player/cutout/w94spe1726510018.png', '2024-09'],   // Raphinha · Barcelona
+  '268782': ['34170142', 'https://r2.thesportsdb.com/images/media/player/cutout/3brugk1787516172.png', '2026-08'],   // Anthony Gordon · Barcelona
+  '274913': ['34171982', 'https://r2.thesportsdb.com/images/media/player/cutout/fadhtz1787516097.png', '2026-08'],   // Karim Adeyemi · Barcelona
+  '331152': ['34202431', 'https://r2.thesportsdb.com/images/media/player/cutout/4abp571768321270.png', '2026-01'],   // Roony Bardghji · Barcelona
+  '362150': ['34219490', 'https://r2.thesportsdb.com/images/media/player/cutout/m9n4ja1761512633.png', '2025-10'],   // Lamine Yamal · Barcelona
+  '365318': ['34296217', 'https://r2.thesportsdb.com/images/media/player/cutout/09xz571795440496.png', '2026-11'],   // Jesse Bisiwu · Barcelona
+  '399200': ['34435946', 'https://r2.thesportsdb.com/images/media/player/cutout/8obg251795440452.png', '2026-11'],   // Hamza Abdelkarim · Barcelona
+  '250465': ['34172243', 'https://r2.thesportsdb.com/images/media/player/cutout/82xtuu1726509836.png', '2024-09'],   // Pedri · Barcelona
+  '323702': ['34193417', 'https://r2.thesportsdb.com/images/media/player/cutout/amm91q1726510077.png', '2024-09'],   // Gavi · Barcelona
+  '403587': ['34259454', 'https://r2.thesportsdb.com/images/media/player/thumb/cxwtrq1782655218.jpg', '2026-06'],   // Eder Aller · Barcelona Atlètic
+  '416511': ['34437090', 'https://r2.thesportsdb.com/images/media/player/cutout/lyhi391793735421.png', '2026-11'],   // Jordi Pesquer · Barcelona Atlètic
+};
+const espnIdOf = url => (String(url || '').match(/players\/full\/(\d+)\./) || [])[1] || '';
+['bcp.photos.v2'].forEach(k => { try { localStorage.removeItem(k); } catch (_) { } });
+const PH_KEY = 'bcp.photos.v3', PH_TTL = 7 * 864e5, MISS_TTL = 2 * 864e5;
 const phCache = store.get(PH_KEY, {});
 const savePh = () => { const e = Object.entries(phCache).sort((a, b) => b[1].t - a[1].t).slice(0, 500); store.set(PH_KEY, Object.fromEntries(e)); };
 function canLoad(url, ms = 8000) {
@@ -1481,8 +1520,8 @@ const hasAllNames = (name, text) => { const t = ' ' + normName(text) + ' ', w = 
 
 /* TheSportsDB: solo se acepta la ficha del FC Barcelona (no Barcelona SC, ni filial, ni femenino) */
 async function tsdbPlayer(name) {
-  const d = await getJSON(`https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p=${encodeURIComponent(name)}`, 10000);
-  return (d.player || []).find(x => /soccer/i.test(x.strSport || 'soccer') && /^(fc )?barcelona$/i.test(String(x.strTeam || '').trim())
+  const d = await getJSON(`https://www.thesportsdb.com/api/v1/json/123/searchplayers.php?p=${encodeURIComponent(name)}`, 10000);
+  return (d.player || []).find(x => /soccer/i.test(x.strSport || 'soccer') && /^(fc )?barcelona( atl[eè]tic)?$/i.test(String(x.strTeam || '').trim())
     && !/female|women/i.test(x.strGender || '') && hasAllNames(name, x.strPlayer)) || null;
 }
 
@@ -1564,26 +1603,28 @@ const FOOT = /futbol|fútbol|football|soccer|portero|goalkeeper|defens|centrocam
 const playerWiki = name => wiki(name, { hint: 'futbolista', check: FOOT, strict: true }).then(w => w && /barcelona|bar[çc]a/i.test(w.extract + ' ' + w.desc) ? w : null);
 
 /* Foto de jugador.
-   Jugadores del Barça: TheSportsDB (ficha del FC Barcelona) → Wikimedia Commons (foto verificada con la camiseta del Barça)
-   → ESPN (foto oficial de su ficha) → iniciales.
+   Jugadores del Barça: retrato de TheSportsDB (mapa verificado por identificador de ESPN, o ficha del FC Barcelona)
+   → retrato de ESPN → Wikimedia Commons (foto verificada con la camiseta del Barça) → iniciales.
    Jugadores de otros equipos (rankings): solo ESPN, que va ligada al identificador del jugador. */
 const pending = new Map();
 function resolvePhoto(name, espnUrl, cutout = false, fcb = true) {
-  const k = normName(name) + (cutout ? '|c' : '') + (fcb ? '' : '|x'); if (!normName(name)) return Promise.resolve(null);
+  const k = normName(name) + '|' + espnIdOf(espnUrl) + (fcb ? '' : '|x'); if (!normName(name)) return Promise.resolve(null);
   const c = phCache[k]; if (c && Date.now() - c.t < (c.u ? PH_TTL : MISS_TTL)) return Promise.resolve(c.u ? c : null);
   if (pending.has(k)) return pending.get(k);
   const job = (async () => {
     let r = null;
-    if (fcb) {
+    const known = fcb && PHOTO_MAP[espnIdOf(espnUrl)];
+    if (known && await canLoad(known[1])) r = { u: known[1], src: 'tsdb', credit: `TheSportsDB${known[2] ? ' (' + known[2] + ')' : ''}`, link: `https://www.thesportsdb.com/player/${known[0]}` };
+    if (!r && fcb) {
       const done = await slot();
       try {
         const p = await tsdbPlayer(name);
-        const u = p && (cutout ? (p.strCutout || p.strRender || p.strThumb) : (p.strCutout || p.strThumb || p.strRender));
+        const u = p && (p.strCutout || p.strRender || p.strThumb);
         if (u && await canLoad(u)) r = { u, src: 'tsdb', credit: 'TheSportsDB', link: `https://www.thesportsdb.com/player/${p.idPlayer}` };
       } catch (_) { } finally { done(); }
-      if (!r) { const cm = await commonsBarca(name).catch(() => null); if (cm && await canLoad(cm.u)) r = cm; }
     }
     if (!r && espnUrl && await canLoad(espnUrl)) r = { u: espnUrl, src: 'espn', credit: 'ESPN' };
+    if (!r && fcb) { const cm = await commonsBarca(name).catch(() => null); if (cm && await canLoad(cm.u)) r = cm; }
     phCache[k] = r ? { ...r, t: Date.now() } : { u: '', t: Date.now() }; savePh();
     return r;
   })();
@@ -1607,7 +1648,7 @@ function hydratePhotos(root = document) {
 }
 async function tsdbClub() {
   const c = store.get('bcp.tsdbClub', null); if (c && Date.now() - c.t < PH_TTL) return c.v;
-  const d = await getJSON('https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=Barcelona', 10000);
+  const d = await getJSON('https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=Barcelona', 10000);
   const t = (d.teams || []).find(x => /soccer/i.test(x.strSport || '') && /spain|spanish|la liga/i.test(`${x.strCountry} ${x.strLeague}`) && !/female|women/i.test(x.strGender || ''));
   const v = t ? { founded: t.intFormedYear, stadium: t.strStadium, capacity: t.intStadiumCapacity, location: t.strLocation || t.strStadiumLocation, web: t.strWebsite,
     badge: t.strBadge || t.strTeamBadge, banner: t.strBanner || t.strTeamBanner, jersey: t.strEquipment || t.strTeamJersey, logo: t.strLogo || t.strTeamLogo,
@@ -2414,7 +2455,7 @@ function prefsHTML() {
 }
 function sourcesHTML() {
   return `<ul class="src-list"><li><b>ESPN</b><span>Calendario, resultados, clasificación, plantilla, líderes, estadísticas de partido, noticias y fotos.</span></li>
-    <li><b>TheSportsDB</b><span>Fotos recortadas de jugadores (solo de su ficha del FC Barcelona), datos del club y galería (imágenes aportadas por su comunidad).</span></li>
+    <li><b>TheSportsDB</b><span>Retratos de jugadores con la camiseta del club (emparejados por el identificador de ESPN o por su ficha del FC Barcelona), datos del club y galería. Imágenes aportadas por su comunidad.</span></li>
     <li><b>Wikipedia y Wikimedia Commons</b><span>Biografías, historia del club y del estadio. Fotos de jugadores con la camiseta del Barça, verificadas por nombre completo y club (se descartan las de la selección y de otros equipos), con autor y licencia enlazados.</span></li>
     <li><b>YouTube</b><span>Videos del canal oficial del FC Barcelona.</span></li>
     <li><b>FC Barcelona</b><span>Solo se enlazan sus páginas y canales oficiales; su contenido no se copia.</span></li></ul>`;
