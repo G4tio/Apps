@@ -8,15 +8,25 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
 /** Contenedor nativo de la app web Champions Hub (assets/index.html). */
 public class MainActivity extends Activity {
+    // Origen https interno: YouTube exige que la página que integra un video tenga una dirección de origen
+    private static final String BASE = "https://appassets.androidplatform.net/";
+    private static final String HOST = "appassets.androidplatform.net";
     private WebView web;
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
@@ -37,12 +47,20 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);          // localStorage: favoritos, copia guardada y estadísticas
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportMultipleWindows(false);    // los enlaces target=_blank pasan por shouldOverrideUrlLoading
-        s.setUserAgentString(s.getUserAgentString() + " ChampionsHubApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " ChampionsHubApp/1.1");
 
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                if (!req.isForMainFrame()) return false;   // el reproductor de YouTube navega dentro de su iframe
                 return openExternal(req.getUrl());
+            }
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                // Los recursos relativos de la página (íconos, manifest) no existen fuera del APK
+                if (HOST.equals(req.getUrl().getHost())) return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+                return null;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -59,13 +77,23 @@ public class MainActivity extends Activity {
         });
 
         if (state != null) web.restoreState(state);
-        else web.loadUrl("file:///android_asset/index.html");
+        else web.loadDataWithBaseURL(BASE, readAsset("index.html"), "text/html", "UTF-8", null);
+    }
+
+    private String readAsset(String name) {
+        try (InputStream in = getAssets().open(name)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384]; int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } catch (IOException e) {
+            return "<p style='color:#fff'>No se pudo abrir la app.</p>";
+        }
     }
 
     /** Las páginas externas (YouTube, ESPN, UEFA, Wikipedia) se abren en el navegador o en su app. */
     private boolean openExternal(Uri uri) {
-        String scheme = uri.getScheme();
-        if ("file".equals(scheme)) return false;
+        if ("file".equals(uri.getScheme()) || HOST.equals(uri.getHost())) return false;
         try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (ActivityNotFoundException ignored) { }
         return true;
     }

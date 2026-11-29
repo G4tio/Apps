@@ -417,6 +417,24 @@ table.plog{width:100%;border-collapse:collapse;font-size:.84rem;min-width:560px;
 .minibars i{flex:1;max-width:26px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--acc2),var(--acc));min-height:3px;transform-origin:bottom;animation:growY .8s var(--ease) both}
 .minibars i.z{background:rgba(255,255,255,.08)}
 
+/* highlights en la ficha del partido */
+.hl-box{margin-bottom:18px}
+.hl-box .hl-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:.92rem;font-weight:600}
+.hl-box .hl-h .ttl{display:flex;align-items:center;gap:8px}
+.hl-frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:var(--shadow)}
+.hl-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.hl-meta{margin-top:8px;font-size:.84rem}.hl-meta b{display:block;font-weight:500}.hl-meta small{color:var(--muted)}
+.hl-cta{position:relative;display:grid;place-items:center;aspect-ratio:16/9;max-height:320px;width:100%;border-radius:14px;overflow:hidden;text-decoration:none;color:#fff;border:1px solid var(--line);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--c1,#1b3cff) 60%,#000a3c),color-mix(in srgb,var(--c2,#4d8dff) 60%,#000a3c));transition:transform .3s var(--ease)}
+.hl-cta:hover{transform:translateY(-2px)}
+.hl-cta img.cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.hl-cta .duo{display:flex;align-items:center;gap:20px;font-weight:300;font-size:2rem;z-index:1;font-variant-numeric:tabular-nums}
+.hl-cta .duo .crest,.hl-cta .duo .crest-fb{width:64px;height:64px;font-size:.8rem}
+.hl-cta .play{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:54px;height:54px}
+.hl-cta:hover .play{transform:translateX(-50%) scale(1.1)}
+.hl-cta .lbl{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:.8rem;font-weight:600;z-index:2;opacity:.9}
+.hl-note{margin:8px 0 0;font-size:.78rem;color:var(--muted)}
+
 /* timeline */
 .tl{position:relative;padding:6px 0}
 .tl::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2);transform:translateX(-50%)}
@@ -1172,7 +1190,7 @@ function renderHighlights(){
   $('#vidGrid').innerHTML=vids.length?vids.slice(0,12).map((v,i)=>`<button class="vcard" data-video="${i}"><div class="vthumb">${v.img?`<img class="cover" src="${esc(v.img)}" alt="" loading="lazy">`:''}${PLAY}</div><div class="vb"><b>${esc(v.title)}</b><small>${esc(v.date?fmt(v.date,{day:'numeric',month:'long'}):'Video')}</small></div></button>`).join(''):empty('play',S.demo?'Videos no disponibles sin conexión.':'Buscando videos de los partidos…');
   S._vids=vids;
   const f=finished().slice(0,15);
-  $('#hlGrid').innerHTML=f.length?f.map(m=>`<button class="vcard" data-match="${esc(m.id)}" data-mtab="video"><div class="vthumb" style="--c1:${esc(tCol(m.home.team))};--c2:${esc(tCol(m.away.team))}"><div class="duo">${crest(m.home.team)}<span>${esc(m.home.score)}-${esc(m.away.score)}</span>${crest(m.away.team)}</div></div><div class="vb"><b>${esc(m.home.team?.name)} vs ${esc(m.away.team?.name)}</b><small>${esc(m.round)} · ${esc(fmt(m.date,{day:'numeric',month:'short'}))}</small></div></button>`).join(''):empty('clock','Aún no hay partidos jugados.');
+  $('#hlGrid').innerHTML=f.length?f.map(m=>`<button class="vcard" data-match="${esc(m.id)}" data-mtab="video"><div class="vthumb" style="--c1:${esc(tCol(m.home.team))};--c2:${esc(tCol(m.away.team))}">${HLC[m.id]?.thumb?`<img class="cover" src="${esc(HLC[m.id].thumb)}" alt="" loading="lazy">`:''}<div class="duo">${crest(m.home.team)}<span>${esc(m.home.score)}-${esc(m.away.score)}</span>${crest(m.away.team)}</div></div><div class="vb"><b>${esc(m.home.team?.name)} vs ${esc(m.away.team?.name)}</b><small>${esc(m.round)} · ${esc(fmt(m.date,{day:'numeric',month:'short'}))}</small></div></button>`).join(''):empty('clock','Aún no hay partidos jugados.');
 }
 function renderGallery(){
   const imgs=S.news.filter(n=>n.img).map(n=>({src:n.img,cap:n.cap||n.title,web:n.web}));
@@ -1315,7 +1333,8 @@ async function openMatch(id,tab){
   openModal(`<div class="mhead" style="--hc1:${esc(tCol(m.home.team))};--hc2:${esc(tCol(m.away.team))}"><div class="hero-top"><span class="eyebrow">${esc(m.round)}</span>${st}</div>
    <div class="vs"><div class="side" data-team="${esc(m.home.team?.id)}">${crest(m.home.team)}<b>${esc(m.home.team?.name)}</b>${goalGroups(m,'h')?`<div class="hs">${goalGroups(m,'h')}</div>`:''}</div><div class="mid">${mid}</div><div class="side" data-team="${esc(m.away.team?.id)}">${crest(m.away.team)}<b>${esc(m.away.team?.name)}</b>${goalGroups(m,'a')?`<div class="hs">${goalGroups(m,'a')}</div>`:''}</div></div>
    <div class="meta" style="text-align:center;color:var(--muted);font-size:.85rem">${esc(cap(fmt(m.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})))} · ${hm(m.date)}${m.venue?' · '+esc(m.venue):''}</div></div>
-   <div class="mbody"><div class="seg mtabs" id="mTabs">${[['stats','Estadísticas'],['lineups','Alineaciones'],['events','Eventos'],['video','Video']].map(([k,l])=>`<button data-mt="${k}" aria-pressed="false">${l}</button>`).join('')}</div><div id="mContent">${skel(5,40)}</div></div>`);
+   <div class="mbody">${m.state==='post'?'<div class="hl-box" id="mHl"></div>':''}<div class="seg mtabs" id="mTabs">${[['stats','Estadísticas'],['lineups','Alineaciones'],['events','Eventos'],['video','Más videos']].map(([k,l])=>`<button data-mt="${k}" aria-pressed="false">${l}</button>`).join('')}</div><div id="mContent">${skel(5,40)}</div></div>`);
+  if(m.state==='post')renderHighlightBox(m);
   tickCountdowns();
   let sum=null,err=null;
   try{sum=await getSummary(m)}catch(e){err=e}
@@ -1435,6 +1454,43 @@ function playVideo(v){
 function openLightbox(i){S._lb=i;const g=S._gal[i];if(!g)return;$$('.lb .nav').forEach(b=>b.hidden=false);$('#lbFig').innerHTML=`<img src="${esc(g.src)}" alt="${esc(g.cap)}"><figcaption>${esc(g.cap)} <span class="muted">· ${i+1}/${S._gal.length}</span>${g.web?` · <a href="${esc(g.web)}" target="_blank" rel="noopener">Ver noticia</a>`:''}</figcaption>`;$('#lb').classList.add('open')}
 function closeLb(){$('#lb').classList.remove('open');$('#lbFig').innerHTML=''}
 
+/* ================= Highlights (YouTube) ================= */
+// Con una clave gratuita de la API de YouTube se busca el resumen de cada partido y se integra en su ficha.
+// Sin clave se ofrece el botón para abrir la búsqueda del resumen en YouTube.
+const HLC=store.get('ucl-hl',{});
+const ytKey=()=>store.get('ucl-yt-key','');
+const decodeHTML=x=>{const t=document.createElement('textarea');t.innerHTML=x||'';return t.value};
+async function ytSearchApi(q,extra=''){
+  const u=`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&order=relevance&q=${encodeURIComponent(q)}${extra}&key=${encodeURIComponent(ytKey())}`;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(u,{signal:c.signal});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d?.error?.message||('HTTP '+r.status));return d}finally{clearTimeout(t)}
+}
+async function findHighlight(m){
+  const c=HLC[m.id];if(c&&(c.id||Date.now()-c.t<6*3600e3))return c.id?c:null;
+  if(!ytKey())return null;
+  const t0=new Date(m.date).getTime();
+  const d=await ytSearchApi(`${m.home.team?.name} vs ${m.away.team?.name} highlights Champions League`,`&publishedAfter=${new Date(t0+80*60e3).toISOString()}&publishedBefore=${new Date(t0+12*86400e3).toISOString()}`);
+  const toks=tm=>[tm?.name,tm?.short,tm?.abbr].filter(Boolean).map(x=>norm(x).replace(/\b(fc|cf|sc|ac|afc|ssc|club|de|the)\b/g,' ').replace(/\s+/g,' ').trim()).filter(x=>x.length>2);
+  const has=(title,tm)=>toks(tm).some(k=>title.includes(k)||k.split(' ').some(w=>w.length>3&&title.includes(w)));
+  const items=(d.items||[]).map(i=>({id:i.id?.videoId,title:decodeHTML(i.snippet?.title),channel:decodeHTML(i.snippet?.channelTitle),thumb:i.snippet?.thumbnails?.high?.url||i.snippet?.thumbnails?.medium?.url||''})).filter(i=>i.id);
+  const score=i=>{const tt=norm(i.title);return (has(tt,m.home.team)?2:0)+(has(tt,m.away.team)?2:0)+(/highlight|resumen|goles|goals|extended|all goals/.test(tt)?2:0)-(/reaction|preview|prediction|press conference|rueda de prensa|previa|fifa|efootball|pes 20|simulation/.test(tt)?4:0)};
+  const best=items.map(i=>({...i,s:score(i)})).sort((a,b)=>b.s-a.s)[0];
+  const r=best&&best.s>=4?{id:best.id,title:best.title,channel:best.channel,thumb:best.thumb}:null;
+  HLC[m.id]=r?{...r,t:Date.now()}:{t:Date.now()};store.set('ucl-hl',HLC);
+  return r;
+}
+async function renderHighlightBox(m){
+  const el=$('#mHl');if(!el)return;
+  const head=`<div class="hl-h"><span class="ttl">${ic('play')}Highlights del partido</span></div>`;
+  const cta=(note,thumb)=>`${head}<a class="hl-cta" href="${esc(ytSearch(m))}" target="_blank" rel="noopener" style="--c1:${esc(tCol(m.home.team))};--c2:${esc(tCol(m.away.team))}">${thumb?`<img class="cover" src="${esc(thumb)}" alt="">`:''}<div class="duo">${crest(m.home.team)}<span>${esc(m.home.score??0)} - ${esc(m.away.score??0)}</span>${crest(m.away.team)}</div>${PLAY}<span class="lbl">Ver el resumen en YouTube</span></a>${note?`<p class="hl-note">${note}</p>`:''}`;
+  if(ytKey()&&!HLC[m.id]?.id)el.innerHTML=head+'<div class="sk" style="aspect-ratio:16/9;max-height:320px"></div>';
+  let v=null,err='';try{v=await findHighlight(m)}catch(e){err=e.message}
+  if(!el.isConnected)return;
+  if(v){el.innerHTML=`${head}<div class="hl-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0&modestbranding=1&playsinline=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="hl-meta"><b>${esc(v.title)}</b><small>${esc(v.channel)} · <a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">Abrir en YouTube</a> · <a href="${esc(ytSearch(m))}" target="_blank" rel="noopener">Buscar otro resumen</a></small></div>`;return}
+  el.innerHTML=cta(!ytKey()?'Para ver el resumen aquí mismo, agrega una clave gratuita de YouTube en <a href="#" data-sources>Fuentes de datos</a>.':err?`No se pudo buscar el video (${esc(err)}).`:'Todavía no se encontró un resumen publicado de este partido.');
+}
+
 /* ================= Fuentes de datos ================= */
 function openSources(){
   const st=S.srcStatus,key=store.get('ucl-fd-key',''),pr=S.psProgress;
@@ -1445,10 +1501,15 @@ function openSources(){
    ${row('Estadísticas de jugadores',pr&&pr.total?(pr.done>=pr.total?'on':'wait'):'',pr&&pr.total?`Calculadas partido a partido con los datos de ESPN: ${Math.min(pr.done,pr.total)} de ${pr.total} partidos procesados. Se guardan en este navegador para cargar más rápido.`:'Se calculan partido a partido cuando ESPN responde.')}
    ${row('2. football-data.org (respaldo opcional)',S.source==='fd'?'on':String(st.fd).startsWith('error')?'err':'',`Se usa si ESPN no responde. Necesita una clave personal gratuita. ${key?'Hay una clave guardada en este navegador.':'Sin clave configurada.'}${String(st.fd).startsWith('error')?' Último intento: '+esc(st.fd)+'.':''}`)}
    <div class="tools" style="margin:4px 0 14px 22px"><input class="inp" id="fdKey" type="password" autocomplete="off" placeholder="Tu clave de football-data.org" value="${esc(key)}" style="flex:1;min-width:200px"><button class="btn sm" id="fdSave">Guardar y probar</button>${key?'<button class="btn ghost sm" id="fdDel">Quitar</button>':''}<a class="btn ghost sm" href="https://www.football-data.org/client/register" target="_blank" rel="noopener">Obtener clave gratis</a></div>
+   ${row('Highlights de YouTube (opcional)',ytKey()?'on':'',`Con una clave gratuita de la API de YouTube, la ficha de cada partido finalizado muestra su resumen integrado. ${ytKey()?'Hay una clave guardada en este navegador.':'Sin clave: se ofrece un botón para abrir el resumen en YouTube.'}`)}
+   <div class="tools" style="margin:4px 0 14px 22px"><input class="inp" id="ytKey" type="password" autocomplete="off" placeholder="Tu clave de la API de YouTube" value="${esc(ytKey())}" style="flex:1;min-width:200px"><button class="btn sm" id="ytSave">Guardar y probar</button>${ytKey()?'<button class="btn ghost sm" id="ytDel">Quitar</button>':''}<a class="btn ghost sm" href="https://developers.google.com/youtube/v3/getting-started" target="_blank" rel="noopener">Cómo obtener la clave</a></div>
    ${row('3. Copia guardada en este navegador',S.source==='snap'?'on':'',snap?`Última copia: ${esc(fmt(snap,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}. Se muestra si ninguna fuente responde.`:'Todavía no hay copia guardada.')}
    ${row('4. Datos de ejemplo',S.demo?'on':'','Solo si no responde ninguna fuente y no hay copia guardada. Siempre se indica con un aviso.')}
    <div class="card" style="margin-top:16px"><b>Comparar con los datos oficiales</b><p class="muted small" style="margin:6px 0 10px">Puedes contrastar goleadores, asistencias y clasificación con las páginas oficiales de UEFA.</p><a class="btn ghost sm" href="https://www.uefa.com/uefachampionsleague/statistics/" target="_blank" rel="noopener">Estadísticas UEFA</a> <a class="btn ghost sm" href="https://www.uefa.com/uefachampionsleague/standings/" target="_blank" rel="noopener">Clasificación UEFA</a></div>
   </div>`);
+  $('#ytSave').onclick=async()=>{const k=$('#ytKey').value.trim();store.set('ucl-yt-key',k);if(!k){toast('Escribe una clave');return}
+    toast('Probando YouTube…');try{const d=await ytSearchApi('UEFA Champions League highlights');Object.keys(HLC).forEach(x=>{if(!HLC[x].id)delete HLC[x]});store.set('ucl-hl',HLC);toast(`YouTube respondió correctamente (${(d.items||[]).length} videos)`);openSources()}catch(e){toast('YouTube no respondió: '+e.message)}};
+  const ytd=$('#ytDel');if(ytd)ytd.onclick=()=>{store.set('ucl-yt-key','');toast('Clave de YouTube eliminada');openSources()};
   $('#fdSave').onclick=async()=>{store.set('ucl-fd-key',$('#fdKey').value.trim());if(!$('#fdKey').value.trim()){toast('Escribe una clave');return}
     toast('Probando football-data.org…');try{const d=await fdGet(`/competitions/CL/standings?season=${SY}`);S.srcStatus.fd='ok';toast(`football-data.org respondió: ${(d.standings?.[0]?.table||[]).length} equipos en la tabla`)}catch(e){S.srcStatus.fd='error ('+e.message+')';toast('football-data.org no respondió: '+e.message)}};
   const del=$('#fdDel');if(del)del.onclick=()=>{store.set('ucl-fd-key','');S.srcStatus.fd='';toast('Clave eliminada');openSources()};
@@ -1471,6 +1532,7 @@ document.addEventListener('click',e=>{
   const close=t.closest('[data-close]');if(close||t===$('#modal')){closeModal();return}
   if(t.closest('[data-lbclose]')||t===$('#lb')){closeLb();return}
   const nav=t.closest('[data-lbnav]');if(nav&&S._lb!=null){openLightbox((S._lb+Number(nav.dataset.lbnav)+S._gal.length)%S._gal.length);return}
+  if(t.closest('[data-sources]')){e.preventDefault();openSources();return}
   const tab=t.closest('[data-tab]');if(tab){go(tab.dataset.tab);return}
   const g=t.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go);return}
   const plc=t.closest('[data-pl]'),tmc=t.closest('[data-team]');if(plc&&!(tmc&&plc.contains(tmc))){openPlayerModal(plc.dataset.pl);return}
@@ -1553,7 +1615,7 @@ function demoSummary(m){
 /* ================= App instalada ================= */
 // Botón "atrás" de Android: cierra el visor, luego la ventana abierta, luego vuelve a Inicio
 window.__appBack=()=>{if($('#lb').classList.contains('open')){closeLb();return true}if($('#modal').classList.contains('open')){closeModal();return true}if(S.tab!=='inicio'){go('inicio');return true}return false};
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/ChampionsHubApp/.test(navigator.userAgent))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ================= Start ================= */
 go(location.hash.slice(1)||'inicio');
