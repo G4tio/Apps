@@ -1031,6 +1031,23 @@ a.pl:hover .shirt { transform: scale(1.1); }
 .summary-item .form { flex-direction: row; margin-top: 4px; }
 .hp.src-commons img { object-fit: cover; object-position: top center; border-radius: 22px; width: 62%; left: auto; right: 4%; box-shadow: var(--shadow-lg); }
 .ld-photo.src-commons img, .pc-photo.src-commons img { object-fit: cover; border-radius: 14px; width: 60%; height: 86%; left: auto; right: 6px; top: auto; bottom: 6px; }
+
+/* Highlights */
+.hl-video { position: relative; aspect-ratio: 16/9; border-radius: 18px; overflow: hidden; background: #000; }
+.hl-video video { width: 100%; height: 100%; display: block; background: #000; }
+.hl-empty { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 20px; border-radius: var(--r-sm); background: var(--bg-2); }
+.hl-empty > svg { width: 26px; height: 26px; color: var(--accent); flex: none; }
+.hl-empty div { flex: 1 1 260px; }
+.hl-empty p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.hl-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.hl-clip { position: relative; display: flex; flex-direction: column; text-align: left; border-radius: 14px; overflow: hidden; background: var(--bg-2); transition: transform .2s var(--ease); }
+.hl-clip:hover { transform: translateY(-3px); }
+.hl-clip.is-current { box-shadow: 0 0 0 2px var(--accent); }
+.hl-clip img { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: var(--border); }
+.hl-clip .play { left: 10px; bottom: auto; top: 10px; width: 32px; height: 32px; }
+.hl-cap { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+.hl-cap b { font-size: 12.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hl-cap small { font-size: 11px; color: var(--muted); }
 </style>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -2168,6 +2185,109 @@ V.team = async (el, r) => {
   fill('#t-wiki', wiki(t.name, { hint: 'club de fútbol', check: /club|fútbol|football|soccer/i }), w => secHead('Historia', 'Wikipedia') + wikiBlock(w, { eyebrow: 'Historia del club' }), { retry: false });
 };
 
+
+/* ---------- Highlights de partidos terminados ----------
+   1) YouTube: canal oficial del FC Barcelona y, en LaLiga, canal oficial de LALIGA (solo videos largos, sin Shorts).
+   2) ESPN: clip «Game Highlights» del resumen del partido (ESPN lo limita a algunos países).
+   3) Si no hay video: enlace a la búsqueda en YouTube. */
+const YT_FEEDS = [
+  { id: 'UULF' + FCB_CHANNEL.slice(2), name: 'FC Barcelona', comps: null },
+  { id: 'UULF' + 'Tv-XvfzLX3i4IGWAm4sbmA', name: 'LALIGA EA SPORTS', comps: ['esp.1'] }
+];
+function loadFeed(playlist) {
+  return once('feed:' + playlist, async () => {
+    const rss = `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist}`;
+    const d = await getJSON(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rss)}`);
+    return (d.items || []).map(it => ({ id: (it.guid || '').split(':').pop() || (String(it.link || '').match(/[?&]v=([\w-]{11})/) || [])[1], title: it.title || '',
+      date: String(it.pubDate || '').replace(' ', 'T') + 'Z' })).filter(v => v.id && /^[\w-]{11}$/.test(v.id));
+  }, 10 * 60e3);
+}
+/* Palabras que identifican al rival en un título («Rayo Vallecano» → rayo, vallecano) */
+const TEAM_GENERIC = new Set(['real', 'club', 'fc', 'cf', 'cd', 'ud', 'sd', 'rcd', 'ca', 'sc', 'afc', 'ac', 'as', 'ss', 'fk', 'sk', 'bk', 'if', 'rc', 'us', 'de', 'del', 'la', 'el', 'balompie', 'futbol', 'football', 'calcio', 'deportivo', 'sporting', 'united', 'city', 'saint', 'st']);
+const TEAM_ALIAS = [[/paris saint/i, ['psg']], [/atl[eé]tico/i, ['atleti', 'atletico']], [/internazionale|inter milan/i, ['inter']], [/manchester city/i, ['man city']], [/manchester united/i, ['man utd', 'man united']],
+  [/bayern/i, ['bayern']], [/borussia dortmund/i, ['dortmund', 'bvb']], [/real madrid/i, ['real madrid', 'madrid']], [/real sociedad/i, ['real sociedad', 'sociedad']], [/real betis/i, ['betis']], [/celta/i, ['celta']], [/espanyol/i, ['espanyol']]];
+function oppWords(t) {
+  const w = new Set(normName(`${t.name} ${t.short}`).split(' ').filter(x => x.length > 2 && !TEAM_GENERIC.has(x)));
+  if (t.abbr && t.abbr.length >= 3) w.add(t.abbr.toLowerCase());
+  TEAM_ALIAS.forEach(([re, al]) => { if (re.test(t.name)) al.forEach(a => w.add(normName(a))); });
+  return [...w];
+}
+const HL_WORDS = /highlight|resumen|resum\b|goles|goals|all goals|gols/i;
+const HL_EXCLUDE = /femen|women|wom[eé]n|\bfem\b|basket|b[aà]squet|handbol|handball|balonmano|futsal|hockey|juvenil|youth|atl[eè]tic|\bbarça b\b|\bbarca b\b|sub-?19|\bu-?19\b|legends|llegendes|efootball|\bea fc\b|fifa|press conference|rueda de prensa|roda de premsa|entrenamiento|training|entrenament|preview|previa|reaction|reacción/i;
+function matchVideo(m, v, feed) {
+  const t = ' ' + normName(v.title) + ' ';
+  if (!HL_WORDS.test(v.title) || HL_EXCLUDE.test(v.title)) return -1;
+  if (feed.name !== 'FC Barcelona' && !/barcelona|bar[çc]a/i.test(v.title)) return -1;
+  const words = oppWords(oppOf(m).team);
+  if (!words.some(w => t.includes(' ' + w + ' '))) return -1;
+  const dt = (new Date(v.date) - new Date(m.date)) / 36e5;                     // horas desde el inicio del partido
+  if (dt < 1 || dt > 96) return -1;
+  let score = 100 - dt;                                                          // cuanto antes se publicó tras el partido, mejor
+  if (/highlight|resumen|resum\b/i.test(v.title)) score += 20;
+  if (feed.name === 'FC Barcelona') score += 10;
+  const me = meOf(m).score, op = oppOf(m).score;                                 // marcador en el título
+  if (me != null && new RegExp(`\\b(${me}\\s*[-–:]\\s*${op}|${op}\\s*[-–:]\\s*${me})\\b`).test(v.title)) score += 15;
+  return score;
+}
+async function findHighlights(m, sum) {
+  const out = { yt: null, espn: [] };
+  const feeds = YT_FEEDS.filter(f => !f.comps || f.comps.includes(m.slug));
+  const lists = await Promise.all(feeds.map(f => loadFeed(f.id).then(l => ({ f, l })).catch(() => ({ f, l: [] }))));
+  let best = null;
+  lists.forEach(({ f, l }) => l.forEach(v => { const s = matchVideo(m, v, f); if (s > 0 && (!best || s > best.s)) best = { s, v, f }; }));
+  if (best) out.yt = { id: best.v.id, title: best.v.title, date: best.v.date, channel: best.f.name };
+  /* Clips de ESPN: el resumen completo y las jugadas (sin análisis ni entrevistas) */
+  out.espn = (sum?.videos || []).map(x => ({ title: x.headline || '', mp4: x.links?.source?.HD?.href || x.links?.source?.href || x.links?.mobile?.source || '',
+    poster: x.thumbnail || '', web: x.links?.web?.href || '', dur: x.duration || 0, geo: x.geoRestrictions?.type === 'whitelist' ? (x.geoRestrictions.countries || []) : null }))
+    .filter(x => /\.mp4(\?|$)/i.test(x.mp4) && !/analysis|reacts?|praises|needs to|press|podcast|interview|debate|futbol americas|espn fc/i.test(x.title))
+    .sort((a, b) => /game highlights|highlights/i.test(b.title) - /game highlights|highlights/i.test(a.title));
+  return out;
+}
+const durTxt = s => s ? `${Math.floor(s / 60)}:${pad(s % 60)}` : '';
+function highlightsHTML(m, h) {
+  const recent = Date.now() - new Date(m.date) < 4 * 36e5;
+  const fallback = `<div class="hl-empty">${ic('video-off')}<div><b>${recent ? 'El resumen en video todavía no está publicado' : 'No encontramos el resumen en video de este partido'}</b>
+      <p>${recent ? 'Los clubes suelen publicar los highlights entre 1 y 3 horas después del final.' : 'Los canales oficiales solo muestran sus videos más recientes; puedes buscarlo en YouTube.'}</p></div>
+      <a class="btn btn-primary" href="${esc(ytSearch(m))}" target="_blank" rel="noopener">${ic('youtube')}Buscar en YouTube</a></div>`;
+  let main = '';
+  if (h.yt) {
+    main = `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(h.yt.id)}?rel=0&modestbranding=1" title="${esc(h.yt.title)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <div class="vid-meta"><div><h3>${esc(h.yt.title)}</h3><small class="muted">${esc(h.yt.channel)} en YouTube · publicado ${esc(ago(h.yt.date))}</small></div>
+      <a class="btn btn-ghost" href="https://www.youtube.com/watch?v=${encodeURIComponent(h.yt.id)}" target="_blank" rel="noopener">${ic('youtube')}Ver en YouTube</a></div>
+      ${location.protocol === 'file:' ? '<p class="note" style="margin-top:8px">Si el reproductor muestra un error, YouTube lo bloquea en archivos abiertos con doble clic: usa «Ver en YouTube» o abre la página desde un servidor web.</p>' : ''}`;
+  } else if (h.espn.length) {
+    const v = h.espn[0];
+    main = `<div class="hl-video" data-hl-fallback>${espnPlayer(v)}</div>
+      <div class="vid-meta"><div><h3 id="hl-title">${esc(v.title)}</h3><small class="muted">Video de ESPN${v.dur ? ' · ' + durTxt(v.dur) : ''}${v.geo ? ' · ESPN solo lo permite en algunos países' : ''}</small></div>
+      <a class="btn btn-ghost" href="${esc(ytSearch(m))}" target="_blank" rel="noopener">${ic('youtube')}Buscar en YouTube</a></div>`;
+  } else main = fallback;
+  S.hlMainHTML = h.yt ? main : '';
+  const clips = h.espn.slice(h.yt ? 0 : 1, 9);
+  return `${secHead('Highlights del partido', 'Resumen en video')}<div class="hl-main">${main}</div>
+    ${clips.length ? `<h3 class="sub-h hl-clips-h">Goles y jugadas · ESPN</h3><div class="hl-clips">${clips.map((c, i) => `<button class="hl-clip" data-action="hl-play" data-i="${i + (h.yt ? 0 : 1)}">${c.poster ? `<img src="${esc(c.poster)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span><span class="hl-cap"><b>${esc(c.title)}</b>${c.dur ? `<small>${durTxt(c.dur)}</small>` : ''}</span></button>`).join('')}</div>` : ''}
+    <template id="hl-fallback">${fallback}</template>`;
+}
+function espnPlayer(v) {
+  return `<video class="hl-mp4" controls playsinline preload="metadata" ${v.poster ? `poster="${esc(v.poster)}"` : ''} src="${esc(v.mp4)}"></video>`;
+}
+/* Si ESPN no deja reproducir sus clips (restricción por país): se ocultan los clips y se vuelve
+   al video de YouTube si lo hay, o al respaldo con la búsqueda en YouTube */
+document.addEventListener('error', e => {
+  const vid = e.target; if (!(vid instanceof HTMLVideoElement) || !vid.classList.contains('hl-mp4')) return;
+  const box = vid.closest('.hl-main'), tpl = $('#hl-fallback'); if (!box) return;
+  $$('.hl-clips, .hl-clips-h').forEach(x => x.remove());
+  const note = '<p class="note" style="margin-top:8px">ESPN no permite reproducir sus clips desde tu país.</p>';
+  box.innerHTML = S.hlMainHTML ? S.hlMainHTML + note : `<div class="hl-geo">${tpl ? tpl.innerHTML : ''}${note}</div>`;
+  paint(box);
+}, true);
+/* Reproducir un clip de ESPN en el reproductor principal */
+function playClip(i) {
+  const c = S.hl?.espn?.[i], box = $('.hl-main'); if (!c || !box) return;
+  box.innerHTML = `<div class="hl-video">${espnPlayer(c).replace('<video ', '<video autoplay ')}</div><div class="vid-meta"><div><h3>${esc(c.title)}</h3><small class="muted">Video de ESPN${c.dur ? ' · ' + durTxt(c.dur) : ''}</small></div></div>`;
+  $$('.hl-clip').forEach(b => b.classList.toggle('is-current', b.dataset.i === String(i)));
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' }); paint(box);
+}
+
 /* ----- Partido ----- */
 const STAT_ES = { possessionPct: 'Posesión (%)', totalShots: 'Tiros totales', shotsOnTarget: 'Tiros a puerta', wonCorners: 'Córners', foulsCommitted: 'Faltas', offsides: 'Fueras de juego', yellowCards: 'Amarillas', redCards: 'Rojas', saves: 'Atajadas', totalPasses: 'Pases', accuratePasses: 'Pases precisos', passPct: 'Precisión de pase (%)', totalCrosses: 'Centros', totalTackles: 'Entradas', interceptions: 'Intercepciones', blockedShots: 'Tiros bloqueados', effectiveClearance: 'Despejes', totalLongBalls: 'Balones largos' };
 const STAT_ORDER = Object.keys(STAT_ES);
@@ -2266,9 +2386,11 @@ V.game = async (el, r) => {
       ${!pre && events.some(e => e.kind === 'goal') ? `<div class="scorers"><div>${goals('h')}</div><div>${goals('a')}</div></div>` : ''}
       <div class="match-info"><span>${ic('calendar')}${esc(F.long(m.date))} · ${esc(F.time(m.date))}</span>${m.venue ? `<span>${ic('map-pin')}${esc(m.venue)}</span>` : ''}${m.bc ? `<span>${ic('tv')}${esc(m.bc)}</span>` : ''}</div>
     </section>
+    ${m.state === 'post' ? `<section class="card hl-card" id="hl" style="margin-top:var(--gap)">${secHead('Highlights del partido', 'Resumen en video')}${skel(1, 280)}</section>` : ''}
     <div class="filters" style="margin-top:var(--gap)"><div class="tabs">${tabs.map(([k, l]) => `<a class="tab ${k === tab ? 'is-active' : ''}" href="#/game/${m.id}?tab=${k}">${l}</a>`).join('')}</div></div>
     <section class="card">${(body[tab] || body.summary)()}${source('ESPN')}</section>`;
   paint(el);
+  if (m.state === 'post') fill('#hl', findHighlights(m, sum), h => { S.hl = h; return highlightsHTML(m, h); }, { retry: false });
   clearTimeout(gameTimer);
   if (m.state === 'in') gameTimer = setTimeout(() => { if (route().view === 'game' && route().params.id === m.id) { memo.delete('sum:' + m.id); render(true); } }, 30e3);
 };
@@ -2412,6 +2534,7 @@ document.addEventListener('click', async e => {
   if (act === 'search-open') { document.body.classList.add('search-open'); $('#search-input').focus(); }
   if (act === 'ics') { const m = S.matches.get(a.dataset.id); if (m) downloadICS([m], `barca-${dayKey(m.date)}.ics`); }
   if (act === 'ics-all') downloadICS(upcoming(a.dataset.comp || 'all'), 'barca-calendario.ics');
+  if (act === 'hl-play') playClip(Number(a.dataset.i));
   if (act === 'clear-cache') { ['bcp.photos.v2', 'bcp.wiki.v2', 'bcp.commons.v2', 'bcp.tsdbClub'].forEach(k => { try { localStorage.removeItem(k); } catch (_) { } }); Object.keys(phCache).forEach(k => delete phCache[k]); Object.keys(wkCache).forEach(k => delete wkCache[k]); Object.keys(cmCache).forEach(k => delete cmCache[k]); toast('Datos guardados borrados'); }
 });
 document.addEventListener('change', async e => {
