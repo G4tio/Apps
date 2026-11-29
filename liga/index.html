@@ -316,6 +316,31 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .fact span{display:block;margin-bottom:4px;color:var(--muted);font:10px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
 .fact b{font-size:17px;font-weight:600;overflow-wrap:anywhere}
 
+.hl-stage{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#000}
+.hl-stage video{display:block;width:100%;height:100%;background:#000}
+.hl-cover{position:absolute;inset:0;display:block;width:100%;padding:0;border:0;cursor:pointer;background:linear-gradient(135deg,#1b1b1b,#3a1a0c)}
+.hl-cover img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s,opacity .3s}
+.hl-cover:hover img{transform:scale(1.03);opacity:.85}
+.hl-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:72px;height:72px;padding-left:5px;border:3px solid #fff;border-radius:50%;background:var(--orange);color:var(--ink);font-size:28px;box-shadow:0 6px 24px #0009}
+.hl-dur{position:absolute;right:10px;bottom:10px;padding:4px 7px;border-radius:5px;background:#000c;color:#fff;font:700 12px/1 var(--f-mono)}
+.hl-caption{display:flex;flex-direction:column;gap:3px;margin:10px 0 0}
+.hl-caption b{font:600 18px/1.2 var(--f-display);text-transform:uppercase}
+.hl-caption span{color:var(--muted);font-size:15px;line-height:1.3}
+.hl-error{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff;text-align:center}
+.hl-error .btn-ghost{text-decoration:none;color:var(--ink)}
+.hl-list{display:flex;gap:10px;margin-top:12px;padding-bottom:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--orange) #eee}
+.hl-item{flex:0 0 168px;display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;cursor:pointer;text-align:left}
+.hl-thumb{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#222;border:2px solid transparent}
+.hl-item.is-active .hl-thumb{border-color:var(--orange)}
+.hl-thumb img{width:100%;height:100%;object-fit:cover}
+.hl-thumb small{position:absolute;right:5px;bottom:5px;padding:2px 5px;border-radius:4px;background:#000c;color:#fff;font:700 10px/1 var(--f-mono)}
+.hl-title{font:600 14px/1.2 var(--f-body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hl-yt{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;transition:background .2s}
+.hl-yt:hover{background:var(--orange-soft)}
+.hl-yt-ico{flex:0 0 auto;display:grid;place-items:center;width:42px;height:30px;padding-left:3px;border-radius:8px;background:#f00;color:#fff;font-size:14px}
+.hl-yt b{display:block;font:600 17px/1.1 var(--f-display);text-transform:uppercase}
+.hl-yt small{color:var(--muted);font:11px/1.4 var(--f-mono)}
+
 /* Equipo */
 .t-head{display:flex;align-items:center;gap:16px;padding:18px;border-radius:16px;color:#fff;background:linear-gradient(120deg,var(--ink) 30%,color-mix(in srgb,var(--team,#111) 70%,#111))}
 .t-logo{flex:0 0 auto;display:grid;place-items:center;width:92px;height:92px;padding:8px;border-radius:18px;background:#fff}
@@ -579,7 +604,7 @@ function renderResults(ms,live){
   const score=el('div','result-score');score.setAttribute('aria-label',`${h.score} a ${a.score}`);
   score.append(el('span',awayWin&&!liveNow?'lose':'',String(h.score??'-')),el('span','sep','–'),el('span',homeWin&&!liveNow?'lose':'',String(a.score??'-')));
   teams.append(side(h,teamName(h,'Local'),homeWin),score,side(a,teamName(a,'Visitante'),awayWin));
-  card.append(meta,teams,el('div','result-cta',liveNow?'Estadísticas en vivo ›':'Ver estadísticas ›'));g.append(card);
+  card.append(meta,teams,el('div','result-cta',liveNow?'Estadísticas en vivo ›':'Resumen y estadísticas ›'));g.append(card);
  }
  count.hidden=false;count.textContent=all.length+(all.length===1?' partido':' partidos');
  $('resultsNote').textContent=(live.length?`${live.length} en juego ahora · `:'')+'Toca un partido para ver sus estadísticas y un escudo para ver la ficha del club. Desliza dentro de esta sección para ver todos los partidos del periodo.';
@@ -1103,6 +1128,7 @@ const Sheet={
  },
  hide(){
   clearTimeout(this.timer);this.token++;if(!this.els)return;
+  this.els.body.querySelectorAll('video').forEach(v=>{try{v.pause()}catch{}});
   this.els.back.hidden=true;this.els.body.replaceChildren();document.documentElement.classList.remove('sheet-open');
   try{this.opener?.focus?.({preventScroll:true})}catch{}this.opener=null;
  },
@@ -1112,7 +1138,7 @@ const Sheet={
   clearTimeout(this.timer);
   const token=++this.token,view=this.stack[this.stack.length-1];if(!view)return;
   const {body,prev,close}=this.els;prev.hidden=this.stack.length<2;
-  if(!soft){body.replaceChildren(sheetSkeleton());body.scrollTop=0;this.setLive(false);this.setTitle(view.title||'Cargando…');close.focus({preventScroll:true})}
+  if(!soft){body.querySelectorAll('video').forEach(v=>{try{v.pause()}catch{}});body.replaceChildren(sheetSkeleton());body.scrollTop=0;this.setLive(false);this.setTitle(view.title||'Cargando…');close.focus({preventScroll:true})}
   const alive=()=>token===this.token;
   const fill=nodes=>{if(!alive())return false;const top=body.scrollTop;body.replaceChildren(...nodes);if(soft)body.scrollTop=top;return true};
   const fn={match:renderMatchSheet,team:renderTeamSheet,player:renderPlayerSheet}[view.type];
@@ -1199,6 +1225,54 @@ function lineups(rosters,homeId,awayId){
  };
  return h('div',{class:'lineups'},col(pick(homeId)||rosters[0]),col(pick(awayId)||rosters[1]));
 }
+/* ---------- Resumen en video (partidos finalizados) ---------- */
+const fmtDur=sec=>{const n=Math.round(Number(sec));if(!Number.isFinite(n)||n<=0)return '';return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+function videoSources(v){
+ const L=v?.links||{};
+ const mp4=[L.source?.HD?.href,L.source?.full?.href,L.source?.href,L.mobile?.source?.href,L.source?.mezzanine?.href].filter(u=>typeof u==='string'&&/^https:\/\//.test(u)&&!/\.m3u8(\?|$)/i.test(u));
+ const web=[L.web?.href,L.mobile?.href].find(u=>typeof u==='string'&&/^https:\/\//.test(u))||'';
+ return {mp4:[...new Set(mp4)],web};
+}
+function youtubeSearchUrl(home,away){
+ const q=`RESUMEN Y GOLES ${home} vs ${away} LALIGA EA SPORTS`;
+ return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+}
+function highlightsSection(videos,homeName,awayName){
+ const usable=(videos||[]).map(v=>({v,...videoSources(v)})).filter(x=>x.mp4.length||x.web);
+ const stage=h('div',{class:'hl-stage'});
+ const caption=h('div',{class:'hl-caption'});
+ let current=-1;
+ const play=(k,autoplay)=>{
+  const x=usable[k];if(!x)return;current=k;
+  [...list.children].forEach((b,j)=>b.classList.toggle('is-active',j===k));
+  caption.replaceChildren(...[h('b',{text:x.v.headline||'Resumen del partido'}),x.v.description&&x.v.description!==x.v.headline?h('span',{text:x.v.description}):null].filter(Boolean));
+  const thumb=x.v.thumbnail||x.v.posterImages?.default?.href||'';
+  if(!autoplay||!x.mp4.length){
+   const cover=h('button',{class:'hl-cover',type:'button','aria-label':'Reproducir: '+(x.v.headline||'resumen')},
+    thumb?h('img',{src:thumb,alt:'',loading:'lazy',onerror:e=>e.target.remove()}):null,
+    h('span',{class:'hl-play','aria-hidden':'true',text:'▶'}),
+    fmtDur(x.v.duration)?h('span',{class:'hl-dur',text:fmtDur(x.v.duration)}):null);
+   cover.addEventListener('click',()=>{if(x.mp4.length)play(k,true);else window.open(x.web,'_blank','noopener')});
+   stage.replaceChildren(cover);return;
+  }
+  // Se prueba cada archivo; si ninguno se puede reproducir, se ofrece abrirlo en la web de ESPN.
+  let i=0;
+  const vid=h('video',{controls:true,playsinline:true,preload:'metadata',poster:thumb||null});
+  const fail=()=>{if(i<x.mp4.length){vid.src=x.mp4[i++];vid.play().catch(()=>{})}else stage.replaceChildren(h('div',{class:'hl-error'},h('span',{text:'Este video no se puede reproducir aquí.'}),x.web?h('a',{class:'btn-ghost',href:x.web,target:'_blank',rel:'noopener noreferrer',text:'Abrir en ESPN ↗'}):null))};
+  vid.addEventListener('error',fail);
+  stage.replaceChildren(vid);fail();
+ };
+ const list=h('div',{class:'hl-list'},usable.slice(0,8).map((x,k)=>{
+  const t=x.v.thumbnail||'';
+  return h('button',{class:'hl-item',type:'button',onclick:()=>play(k,true)},
+   h('span',{class:'hl-thumb'},t?h('img',{src:t,alt:'',loading:'lazy',onerror:e=>e.target.remove()}):null,fmtDur(x.v.duration)?h('small',{text:fmtDur(x.v.duration)}):null),
+   h('span',{class:'hl-title',text:x.v.headline||'Video'}));
+ }));
+ const yt=h('a',{class:'hl-yt',href:youtubeSearchUrl(homeName,awayName),target:'_blank',rel:'noopener noreferrer'},h('span',{class:'hl-yt-ico','aria-hidden':'true',text:'▶'}),h('span',{},h('b',{text:'Resumen oficial en YouTube'}),h('small',{text:'Canal de LaLiga · se abre en YouTube'})));
+ if(!usable.length)return section('Resumen y goles',h('p',{class:'note',style:'margin:0 0 10px',text:'ESPN todavía no publicó videos de este partido.'}),yt);
+ play(0,false);
+ return section('Resumen y goles',stage,caption,usable.length>1?list:null,yt);
+}
 async function renderMatchSheet(v,fill,alive){
  const d=await siteGet('/summary?event='+encodeURIComponent(v.id),15000);
  const comp=d.header?.competitions?.[0]||{},cs=comp.competitors||[];
@@ -1216,6 +1290,7 @@ async function renderMatchSheet(v,fill,alive){
  const gh=goalsOf(homeId),ga=goalsOf(awayId);
  if(gh.length||ga.length)nodes.push(h('div',{class:'m-goals'},h('ul',{},gh),h('ul',{class:'away'},ga)));
 
+ if(st.state==='post')nodes.push(highlightsSection(d.videos,home.team?.displayName||nm(home,'Local'),away.team?.displayName||nm(away,'Visitante')));
  const box=d.boxscore?.teams||[];
  const bt=id=>box.find(t=>String(t.team?.id)===id);
  const toMap=t=>Object.fromEntries((t?.statistics||[]).map(s=>[s.name,s.displayValue??s.value]));
