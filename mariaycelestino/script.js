@@ -1,5 +1,5 @@
 /* =========================================================================
-   Bodas de Oro · María y Celestino — interactividad
+   Bodas de Oro · Irma y Celestino — interactividad
    Sin dependencias. No envía datos a ningún servidor.
    ========================================================================= */
 
@@ -24,17 +24,33 @@ const EVENT_DATE = new Date("2027-01-09T16:00:00-06:00");
 
 /**
  * Fotos de la galería. Para reemplazar un espacio vacío, cambia
- * `src: null` por la ruta de la foto (p. ej. "assets/img/foto-2.jpg")
+ * `src: null` por la ruta de la foto (p. ej. "assets/img/galeria/foto-18.jpg")
  * y escribe un `alt` que la describa. El primer elemento es la foto grande.
+ * Para agregar más fotos, añade más elementos al arreglo.
  * `color` es el tono del espacio vacío mientras no haya foto.
  */
 const GALERIA = [
-  { src: "assets/img/foto-galeria-1.jpg", alt: "Manos de los novios con anillos de boda sobre un ramo de rosas" },
-  { src: null, label: "Foto 2", alt: "Foto 2 (próximamente)", color: "rgb(226,220,197)" },
-  { src: null, label: "Foto 3", alt: "Foto 3 (próximamente)", color: "rgb(211,214,191)" },
-  { src: null, label: "Foto 4", alt: "Foto 4 (próximamente)", color: "rgb(233,224,201)" },
-  { src: null, label: "Foto 5", alt: "Foto 5 (próximamente)", color: "rgb(216,205,178)" },
+  { src: "assets/img/galeria/foto-04.jpg", alt: "Irma y Celestino: De gala, traje azul y vestido lila" },
+  { src: "assets/img/galeria/foto-01.jpg", alt: "Irma y Celestino: En un jardín junto a una fuente" },
+  { src: "assets/img/galeria/foto-02.jpg", alt: "Irma y Celestino: Tomados de la mano en un mirador" },
+  { src: "assets/img/galeria/foto-03.jpg", alt: "Irma y Celestino: Paseando por el campo" },
+  { src: "assets/img/galeria/foto-05.jpg", alt: "Irma y Celestino: Bajo un gran árbol en el parque" },
+  { src: "assets/img/galeria/foto-06.jpg", alt: "Irma y Celestino: Retrato de gala en el pasillo" },
+  { src: "assets/img/galeria/foto-07.jpg", alt: "Irma y Celestino: Juntos en casa" },
+  { src: "assets/img/galeria/foto-08.jpg", alt: "Irma y Celestino: En una terraza de la ciudad" },
+  { src: "assets/img/galeria/foto-09.jpg", alt: "Irma y Celestino: Frente a la bandera en el Zócalo" },
+  { src: "assets/img/galeria/foto-10.jpg", alt: "Irma y Celestino: En una iglesia de altar dorado" },
+  { src: "assets/img/galeria/foto-11.jpg", alt: "Irma y Celestino: Paseo por la ciudad" },
+  { src: "assets/img/galeria/foto-12.jpg", alt: "Irma y Celestino: Qué chula es Cholula" },
+  { src: "assets/img/galeria/foto-13.jpg", alt: "Irma y Celestino: En una calle del centro" },
+  { src: "assets/img/galeria/foto-14.jpg", alt: "Irma y Celestino: Juntos en casa" },
+  { src: "assets/img/galeria/foto-15.jpg", alt: "Irma y Celestino: Selfie en el mirador" },
+  { src: "assets/img/galeria/foto-16.jpg", alt: "Irma y Celestino: Juntos en casa" },
+  { src: "assets/img/galeria/foto-17.jpg", alt: "Irma y Celestino: En un columpio del jardín" },
 ];
+
+/** Cuántas fotos se muestran antes del botón "Ver todas las fotos". */
+const GALERIA_VISIBLES = 9;
 
 /* ------------------------------------------------------------------------- */
 
@@ -205,8 +221,20 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       btn.appendChild(placeholder(item));
     }
     btn.addEventListener("click", () => open(i));
+    if (i >= GALERIA_VISIBLES) { btn.hidden = true; btn.classList.add("gallery__item--extra"); }
     grid.appendChild(btn);
   });
+
+  // Botón "Ver todas las fotos"
+  const more = document.getElementById("gallery-more");
+  if (more && GALERIA.length > GALERIA_VISIBLES) {
+    more.hidden = false;
+    more.textContent = `Ver todas las fotos (${GALERIA.length})`;
+    more.addEventListener("click", () => {
+      grid.querySelectorAll(".gallery__item--extra").forEach((el) => { el.hidden = false; });
+      more.remove();
+    });
+  }
 
   const show = (i) => {
     current = (i + GALERIA.length) % GALERIA.length;
@@ -323,7 +351,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (countBad) { count.focus(); return; }
 
     const lineas = [
-      "*Confirmación · Bodas de Oro de María y Celestino*",
+      "*Confirmación · Bodas de Oro de Irma y Celestino*",
       "Sábado 09 de enero de 2027 · Santo Domingo Xenacoj",
       "",
       `Nombre: ${nombre}`,
