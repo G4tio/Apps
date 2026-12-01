@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -5,13 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bodas de Oro · Irma y Celestino</title>
   <meta name="description" content="Celebramos 50 años de matrimonio. Sábado 09 de enero de 2027, Santo Domingo Xenacoj. Confirma tu asistencia.">
-  <meta name="theme-color" content="#2B4626">
+  <meta name="theme-color" content="#7D5818">
   <meta property="og:title" content="Bodas de Oro · Irma y Celestino">
   <meta property="og:description" content="Sábado 09 de enero de 2027 · Santo Domingo Xenacoj">
   <meta property="og:image" content="assets/img/foto-principal.jpg">
   <link rel="preload" href="assets/fonts/ImperialScript-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/KefaIII.ttf" as="font" type="font/ttf" crossorigin>
-  <!-- Respaldo de Imperial Script desde Google Fonts (solo se usa si falla el archivo local) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Imperial+Script&display=swap">
@@ -20,15 +20,12 @@
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
-  <!-- ============ NAVBAR ============ -->
   <header class="nav" id="nav">
     <div class="nav__inner">
       <a class="nav__logo" href="#inicio" aria-label="Irma y Celestino, ir al inicio">I &amp; C</a>
-
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Abrir menú">
         <span></span><span></span><span></span>
       </button>
-
       <nav class="nav__menu" id="nav-menu" aria-label="Navegación principal">
         <ul class="nav__links">
           <li><a href="#inicio" data-section="inicio">Inicio</a></li>
@@ -43,7 +40,6 @@
   </header>
 
   <main id="contenido">
-    <!-- ============ HERO ============ -->
     <section class="hero" id="inicio" aria-labelledby="hero-title">
       <div class="hero__text">
         <p class="eyebrow eyebrow--olive hero__eyebrow reveal">Bodas de Oro <span aria-hidden="true">&nbsp;·&nbsp;</span> 50 años</p>
@@ -61,7 +57,6 @@
           <a class="btn btn--outline btn--lg" href="#celebracion">Ver detalles</a>
         </div>
       </div>
-
       <div class="hero__art reveal reveal--zoom">
         <img class="hero__flowers parallax" data-speed="0.06" src="assets/img/flores-hero.png" width="880" height="830" alt="" aria-hidden="true">
         <div class="hero__ring">
@@ -72,7 +67,6 @@
       </div>
     </section>
 
-    <!-- ============ NUESTRA HISTORIA ============ -->
     <section class="story section--green" id="historia" aria-labelledby="story-title">
       <img class="story__flowers story__flowers--left parallax" data-speed="-0.08" src="assets/img/flores-izquierda.png" width="440" height="403" alt="" aria-hidden="true">
       <img class="story__flowers story__flowers--right parallax" data-speed="0.1" src="assets/img/flores-derecha.png" width="400" height="338" alt="" aria-hidden="true">
@@ -85,34 +79,30 @@
       </div>
     </section>
 
-    <!-- ============ LA CELEBRACIÓN ============ -->
     <section class="celebration" id="celebracion" aria-labelledby="celebration-title">
       <p class="eyebrow eyebrow--olive reveal">La celebración</p>
       <h2 class="script-title script-title--green celebration__title reveal" id="celebration-title">Acompáñanos</h2>
-
       <p class="date-row reveal" aria-label="Sábado 09 de enero de 2027">
         <span class="date-row__side date-row__side--left" aria-hidden="true">Sábado</span>
         <span class="date-row__day" aria-hidden="true">09</span>
         <span class="date-row__side date-row__side--right" aria-hidden="true">Enero 2027</span>
       </p>
-
       <div class="events">
         <article class="card event reveal">
           <h3 class="event__title">Misa de Acción de Gracias</h3>
           <p class="event__time"><time datetime="2027-01-09T16:00-06:00">4:00 p. m.</time></p>
           <p class="event__place">Parroquia de <br>Santo Domingo Xenacoj</p>
-          <a class="btn btn--beige event__btn" href="https://www.google.com/maps/search/?api=1&amp;query=Parroquia+Santo+Domingo+Xenacoj" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación de la Parroquia de Santo Domingo Xenacoj en Google Maps (se abre en otra pestaña)">Ver ubicación</a>
+          <a class="btn btn--beige event__btn" href="https://www.google.com/maps/search/?api=1&amp;query=Parroquia+Santo+Domingo+Xenacoj" target="_blank" rel="noopener noreferrer">Ver ubicación</a>
         </article>
         <article class="card event reveal" style="--delay:120ms">
           <h3 class="event__title">Recepción</h3>
           <p class="event__time"><time datetime="2027-01-09T18:00-06:00">6:00 p. m.</time></p>
           <p class="event__place">Palacio Municipal de <br>Santo Domingo Xenacoj</p>
-          <a class="btn btn--beige event__btn" href="https://www.google.com/maps/search/?api=1&amp;query=Palacio+Municipal+Santo+Domingo+Xenacoj" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación del Palacio Municipal de Santo Domingo Xenacoj en Google Maps (se abre en otra pestaña)">Ver ubicación</a>
+          <a class="btn btn--beige event__btn" href="https://www.google.com/maps/search/?api=1&amp;query=Palacio+Municipal+Santo+Domingo+Xenacoj" target="_blank" rel="noopener noreferrer">Ver ubicación</a>
         </article>
       </div>
     </section>
 
-    <!-- ============ DETALLES IMPORTANTES ============ -->
     <section class="details" id="detalles" aria-labelledby="details-title">
       <h2 class="eyebrow eyebrow--olive reveal" id="details-title">Detalles importantes</h2>
       <div class="details__grid">
@@ -134,7 +124,6 @@
       </div>
     </section>
 
-    <!-- ============ CONFIRMA TU ASISTENCIA ============ -->
     <section class="rsvp section--green" id="confirmar" aria-labelledby="rsvp-title">
       <img class="rsvp__flowers parallax" data-speed="0.08" src="assets/img/flores-confirmar.png" width="540" height="510" alt="" aria-hidden="true">
       <p class="eyebrow eyebrow--gold reveal">Confirma tu asistencia</p>
@@ -143,17 +132,13 @@
       <button class="btn btn--yellow rsvp__btn reveal" type="button" data-open-rsvp>Confirmar asistencia</button>
     </section>
 
-    <!-- ============ GALERÍA ============ -->
     <section class="gallery" id="galeria" aria-labelledby="gallery-title">
       <p class="eyebrow eyebrow--olive reveal">Galería</p>
       <h2 class="script-title script-title--green gallery__title reveal" id="gallery-title">Nuestros recuerdos</h2>
-      <!-- Las fotos se generan desde el arreglo GALERIA en script.js -->
-      <div class="gallery__grid reveal" id="gallery-grid">
-      </div>
+      <div class="gallery__grid reveal" id="gallery-grid"></div>
       <button class="btn btn--outline gallery__more reveal" type="button" id="gallery-more" hidden>Ver todas las fotos</button>
     </section>
 
-    <!-- ============ CUENTA REGRESIVA + PIE ============ -->
     <div class="section--green green-end">
       <section class="countdown" id="cuenta" aria-labelledby="countdown-title">
         <p class="eyebrow eyebrow--gold reveal" id="countdown-title">Cuenta regresiva</p>
@@ -172,7 +157,6 @@
           <p class="countdown__done-text">Gracias por celebrar con nosotros 50 años de amor.</p>
         </div>
       </section>
-
       <footer class="footer">
         <p class="footer__names">Irma y Celestino</p>
         <p class="footer__meta">09 · 01 · 2027<span class="footer__sep" aria-hidden="true">&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;</span><span class="footer__place">Santo Domingo Xenacoj</span></p>
@@ -180,44 +164,36 @@
     </div>
   </main>
 
-  <!-- ============ MODAL: CONFIRMAR ASISTENCIA ============ -->
   <dialog class="modal" id="rsvp-modal" aria-labelledby="rsvp-modal-title">
     <button class="modal__close" type="button" data-close-modal aria-label="Cerrar">×</button>
-
     <div class="modal__view" id="rsvp-form-view">
       <p class="eyebrow eyebrow--olive modal__eyebrow">Bodas de Oro · 09.01.2027</p>
       <h2 class="modal__title" id="rsvp-modal-title">Confirma tu asistencia</h2>
       <p class="modal__intro">Llena tus datos y te llevaremos a WhatsApp con el mensaje listo para enviar.</p>
-
       <form class="form" id="rsvp-form" novalidate>
         <div class="form__field">
           <label for="f-nombre">Nombre completo</label>
           <input id="f-nombre" name="nombre" type="text" autocomplete="name" required placeholder="Tu nombre">
           <p class="form__error" id="f-nombre-error" hidden>Escribe tu nombre, por favor.</p>
         </div>
-
         <fieldset class="form__field form__radios">
           <legend>¿Asistirás?</legend>
           <label class="radio"><input type="radio" name="asistira" value="si" checked> <span>Sí, ahí estaré</span></label>
           <label class="radio"><input type="radio" name="asistira" value="no"> <span>No podré asistir</span></label>
         </fieldset>
-
         <div class="form__field" id="f-asistentes-wrap">
           <label for="f-asistentes">Número de asistentes</label>
           <input id="f-asistentes" name="asistentes" type="number" min="1" max="20" value="1" inputmode="numeric" required>
           <p class="form__error" id="f-asistentes-error" hidden>Indica un número entre 1 y 20.</p>
         </div>
-
         <div class="form__field">
           <label for="f-mensaje">Mensaje para los novios <span class="form__opt">(opcional)</span></label>
           <textarea id="f-mensaje" name="mensaje" rows="3" placeholder="Unas palabras para Irma y Celestino"></textarea>
         </div>
-
         <button class="btn btn--green btn--block" type="submit">Enviar por WhatsApp</button>
         <p class="form__note">No guardamos tus datos: el mensaje se envía solo desde tu WhatsApp.</p>
       </form>
     </div>
-
     <div class="modal__view modal__thanks" id="rsvp-thanks" hidden>
       <i class="diamond" aria-hidden="true"></i>
       <h2 class="modal__script" tabindex="-1" id="rsvp-thanks-title">¡Gracias!</h2>
@@ -227,7 +203,6 @@
     </div>
   </dialog>
 
-  <!-- ============ LIGHTBOX ============ -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galería de fotos" hidden>
     <button class="lightbox__btn lightbox__close" type="button" aria-label="Cerrar galería">×</button>
     <button class="lightbox__btn lightbox__prev" type="button" aria-label="Foto anterior">‹</button>
