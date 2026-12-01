@@ -7,14 +7,6 @@
    CONFIGURACIÓN (edita aquí)
    ------------------------------------------------------------------------- */
 
-/**
- * Número de WhatsApp que recibirá las confirmaciones.
- * Escríbelo con código de país y SIN "+", espacios ni guiones.
- *   Ejemplo para Guatemala: "50212345678"
- * Si lo dejas vacío (""), WhatsApp se abre para que el invitado
- * elija a quién mandar el mensaje.
- */
-const WHATSAPP_NUMBER = "50257727560";
 
 /**
  * Fecha y hora del evento: sábado 9 de enero de 2027, 3:45 p. m.
@@ -290,92 +282,6 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const dx = e.changedTouches[0].clientX - x0;
     if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
     x0 = null;
-  });
-})();
-
-/* ---------- Modal de confirmación + WhatsApp ---------- */
-(function rsvp() {
-  const modal = document.getElementById("rsvp-modal");
-  const form = document.getElementById("rsvp-form");
-  const formView = document.getElementById("rsvp-form-view");
-  const thanks = document.getElementById("rsvp-thanks");
-  const thanksTitle = document.getElementById("rsvp-thanks-title");
-  const thanksText = document.getElementById("rsvp-thanks-text");
-  const waLink = document.getElementById("rsvp-wa-link");
-  const name = form.elements.nombre;
-  const count = form.elements.asistentes;
-  const countWrap = document.getElementById("f-asistentes-wrap");
-
-  const openModal = () => {
-    formView.hidden = false; thanks.hidden = true;
-    if (typeof modal.showModal === "function") modal.showModal(); else modal.setAttribute("open", "");
-    document.body.style.overflow = "hidden";
-    setTimeout(() => name.focus(), 50);
-  };
-  const closeModal = () => {
-    if (typeof modal.close === "function") modal.close(); else { modal.removeAttribute("open"); onClose(); }
-  };
-  const onClose = () => { document.body.style.overflow = ""; };
-
-  document.querySelectorAll("[data-open-rsvp]").forEach((b) => b.addEventListener("click", openModal));
-  modal.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", closeModal));
-  modal.addEventListener("close", onClose);
-  modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); }); // clic en el fondo
-
-  // Si no asistirá, el número de asistentes no aplica
-  form.addEventListener("change", (e) => {
-    if (e.target.name !== "asistira") return;
-    const no = form.elements.asistira.value === "no";
-    count.disabled = no;
-    countWrap.classList.toggle("is-disabled", no);
-  });
-
-  const showError = (input, id, show) => {
-    document.getElementById(id).hidden = !show;
-    input.setAttribute("aria-invalid", String(show));
-    if (show) input.setAttribute("aria-describedby", id); else input.removeAttribute("aria-describedby");
-  };
-
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const nombre = name.value.trim();
-    const asiste = form.elements.asistira.value === "si";
-    const n = parseInt(count.value, 10);
-    const mensaje = form.elements.mensaje.value.trim();
-
-    const nameBad = nombre.length < 2;
-    const countBad = asiste && (!Number.isInteger(n) || n < 1 || n > 20);
-    showError(name, "f-nombre-error", nameBad);
-    showError(count, "f-asistentes-error", countBad);
-    if (nameBad) { name.focus(); return; }
-    if (countBad) { count.focus(); return; }
-
-    const lineas = [
-      "*Confirmación · Bodas de Oro de Celestino e Irma*",
-      "Sábado 09 de enero de 2027 · Santo Domingo Xenacoj",
-      "",
-      `Nombre: ${nombre}`,
-      asiste ? "¿Asistirá?: Sí, ahí estaré 🎉" : "¿Asistirá?: No podré asistir",
-    ];
-    if (asiste) lineas.push(`Número de asistentes: ${n}`);
-    if (mensaje) lineas.push("", `Mensaje: ${mensaje}`);
-    const texto = lineas.join("\n");
-
-    const numero = WHATSAPP_NUMBER.replace(/\D/g, "");
-    const url = `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
-    waLink.href = url;
-    window.open(url, "_blank", "noopener");
-
-    thanksTitle.textContent = asiste ? `¡Gracias, ${nombre.split(" ")[0]}!` : `Gracias, ${nombre.split(" ")[0]}`;
-    thanksText.textContent = asiste
-      ? "Nos hace muy felices celebrar contigo. Se abrió WhatsApp con tu mensaje: solo falta que lo envíes."
-      : "Te extrañaremos. Se abrió WhatsApp con tu mensaje: solo falta que lo envíes.";
-    formView.hidden = true;
-    thanks.hidden = false;
-    thanksTitle.focus();
-    form.reset();
-    count.disabled = false;
-    countWrap.classList.remove("is-disabled");
   });
 })();
 

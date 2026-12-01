@@ -149,7 +149,7 @@
       <p class="eyebrow eyebrow--gold reveal">Confirma tu asistencia</p>
       <h2 class="script-title script-title--cream rsvp__title reveal" id="rsvp-title">Tu presencia es muy importante para nosotros</h2>
       <p class="rsvp__text reveal">Por favor, confirma tu asistencia antes del 20 de diciembre.</p>
-      <button class="btn btn--yellow rsvp__btn reveal" type="button" data-open-rsvp>Confirmar asistencia</button>
+      <a class="btn btn--yellow rsvp__btn reveal" href="https://docs.google.com/forms/d/e/1FAIpQLSeYYD75IaKA-cSbOLgcyYSSDCZ4_1v7nfRKwiWAEdmIMdbgYg/viewform" target="_blank" rel="noopener noreferrer">Confirmar asistencia</a>
     </section>
 
     <!-- ============ GALERÍA ============ -->
@@ -188,53 +188,6 @@
       </footer>
     </div>
   </main>
-
-  <!-- ============ MODAL: CONFIRMAR ASISTENCIA ============ -->
-  <dialog class="modal" id="rsvp-modal" aria-labelledby="rsvp-modal-title">
-    <button class="modal__close" type="button" data-close-modal aria-label="Cerrar">×</button>
-
-    <div class="modal__view" id="rsvp-form-view">
-      <p class="eyebrow eyebrow--olive modal__eyebrow">Bodas de Oro · 09.01.2027</p>
-      <h2 class="modal__title" id="rsvp-modal-title">Confirma tu asistencia</h2>
-      <p class="modal__intro">Llena tus datos y te llevaremos a WhatsApp con el mensaje listo para enviar.</p>
-
-      <form class="form" id="rsvp-form" novalidate>
-        <div class="form__field">
-          <label for="f-nombre">Nombre completo</label>
-          <input id="f-nombre" name="nombre" type="text" autocomplete="name" required placeholder="Tu nombre">
-          <p class="form__error" id="f-nombre-error" hidden>Escribe tu nombre, por favor.</p>
-        </div>
-
-        <fieldset class="form__field form__radios">
-          <legend>¿Asistirás?</legend>
-          <label class="radio"><input type="radio" name="asistira" value="si" checked> <span>Sí, ahí estaré</span></label>
-          <label class="radio"><input type="radio" name="asistira" value="no"> <span>No podré asistir</span></label>
-        </fieldset>
-
-        <div class="form__field" id="f-asistentes-wrap">
-          <label for="f-asistentes">Número de asistentes</label>
-          <input id="f-asistentes" name="asistentes" type="number" min="1" max="20" value="1" inputmode="numeric" required>
-          <p class="form__error" id="f-asistentes-error" hidden>Indica un número entre 1 y 20.</p>
-        </div>
-
-        <div class="form__field">
-          <label for="f-mensaje">Mensaje para los novios <span class="form__opt">(opcional)</span></label>
-          <textarea id="f-mensaje" name="mensaje" rows="3" placeholder="Unas palabras para Celestino e Irma"></textarea>
-        </div>
-
-        <button class="btn btn--green btn--block" type="submit">Enviar por WhatsApp</button>
-        <p class="form__note">No guardamos tus datos: el mensaje se envía solo desde tu WhatsApp.</p>
-      </form>
-    </div>
-
-    <div class="modal__view modal__thanks" id="rsvp-thanks" hidden>
-      <i class="diamond" aria-hidden="true"></i>
-      <h2 class="modal__script" tabindex="-1" id="rsvp-thanks-title">¡Gracias!</h2>
-      <p class="modal__intro" id="rsvp-thanks-text">Se abrió WhatsApp con tu mensaje. Solo falta que lo envíes.</p>
-      <p class="modal__small">¿No se abrió? <a id="rsvp-wa-link" href="#" target="_blank" rel="noopener noreferrer">Abre WhatsApp aquí</a>.</p>
-      <button class="btn btn--outline" type="button" data-close-modal>Cerrar</button>
-    </div>
-  </dialog>
 
   <!-- ============ LIGHTBOX ============ -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Galería de fotos" hidden>
