@@ -487,8 +487,23 @@ section[id], [id="contenido"] { scroll-margin-top: calc(var(--nav-h) * .6); }
   margin-top: calc(30 * var(--u));
 }
 .detail {
-  height: calc(422 * var(--u));
-  padding-top: calc(48 * var(--u));
+  height: calc(462 * var(--u));
+  padding-top: calc(44 * var(--u));
+}
+.detail__icon {
+  display: block;
+  width: max(44px, calc(68 * var(--u))); height: max(44px, calc(68 * var(--u)));
+  margin: 0 auto calc(-8 * var(--u));
+  color: var(--olive);
+  transition: transform .35s var(--ease);
+}
+.detail:hover .detail__icon { transform: translateY(-3px) scale(1.06); }
+/* alinea la tarjeta que conserva el rombo con las que tienen ícono */
+.detail > .diamond {
+  --icon: max(44px, calc(68 * var(--u)));
+  --dia: max(9px, calc(14 * var(--u)));
+  margin-top: calc((var(--icon) - var(--dia)) / 2);
+  margin-bottom: calc((var(--icon) - var(--dia)) / 2 + 20 * var(--u)); /* se colapsa con el margen del título */
 }
 .detail__title {
   margin-top: calc(28 * var(--u));
