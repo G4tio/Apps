@@ -14,7 +14,7 @@
  * Si lo dejas vacío (""), WhatsApp se abre para que el invitado
  * elija a quién mandar el mensaje.
  */
-const WHATSAPP_NUMBER = "";
+const WHATSAPP_NUMBER = "50257727560";
 
 /**
  * Fecha y hora del evento: sábado 9 de enero de 2027, 3:45 p. m.
