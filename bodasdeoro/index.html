@@ -25,6 +25,20 @@
     <div class="nav__inner">
       <a class="nav__logo" href="#inicio" aria-label="Celestino e Irma, ir al inicio">C &amp; I</a>
 
+      <!-- Música de fondo: "Hasta mi final" -->
+      <div class="music" id="music">
+        <audio id="music-audio" src="assets/audio/hasta-mi-final.mp3" preload="metadata" loop></audio>
+        <button class="music__btn" type="button" id="music-toggle" aria-pressed="false" aria-label="Reproducir música">
+          <svg class="music__icon music__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+          <svg class="music__icon music__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+        </button>
+        <span class="music__bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <label class="music__vol">
+          <span class="sr-only">Volumen de la música</span>
+          <input type="range" id="music-volume" min="0" max="100" value="45">
+        </label>
+      </div>
+
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Abrir menú">
         <span></span><span></span><span></span>
       </button>

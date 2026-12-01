@@ -378,3 +378,73 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     countWrap.classList.remove("is-disabled");
   });
 })();
+
+/* -------------------------------------------------------------------------
+   Música de fondo
+   Los navegadores no dejan sonar audio hasta que la persona toca la página,
+   así que la canción empieza con la primera interacción (clic, toque o tecla).
+   Si la persona la pausa, ya no vuelve a empezar sola.
+   ------------------------------------------------------------------------- */
+(function music() {
+  const wrap = document.getElementById("music");
+  const audio = document.getElementById("music-audio");
+  const btn = document.getElementById("music-toggle");
+  const vol = document.getElementById("music-volume");
+  if (!wrap || !audio || !btn) return;
+
+  let userPaused = false;
+  let wasPlayingBeforeHide = false;
+  let target = vol ? vol.value / 100 : 0.45;
+
+  const setUI = (playing) => {
+    wrap.classList.toggle("is-playing", playing);
+    btn.setAttribute("aria-pressed", String(playing));
+    btn.setAttribute("aria-label", playing ? "Pausar música" : "Reproducir música");
+  };
+  audio.addEventListener("play", () => setUI(true));
+  audio.addEventListener("pause", () => setUI(false));
+
+  const fadeIn = () => {
+    audio.volume = 0;
+    const step = () => {
+      if (audio.paused) return;
+      audio.volume = Math.min(target, audio.volume + target / 30);
+      if (audio.volume < target) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  const play = (fade) => audio.play().then(() => { if (fade) fadeIn(); else audio.volume = target; }).catch(() => {});
+
+  // Arranque con la primera interacción
+  const events = ["pointerdown", "keydown", "touchstart"];
+  const start = (e) => {
+    events.forEach((ev) => document.removeEventListener(ev, start, true));
+    if (userPaused || (e && wrap.contains(e.target))) return;
+    play(true);
+  };
+  events.forEach((ev) => document.addEventListener(ev, start, { capture: true, passive: true }));
+  // Por si el navegador sí permite reproducción automática
+  audio.play().then(fadeIn).catch(() => {});
+
+  btn.addEventListener("click", () => {
+    if (audio.paused) { userPaused = false; play(false); }
+    else { userPaused = true; audio.pause(); }
+  });
+
+  if (vol) {
+    const paint = () => vol.style.setProperty("--vol", vol.value + "%");
+    paint();
+    vol.addEventListener("input", () => {
+      target = vol.value / 100;
+      audio.volume = target;
+      paint();
+      if (audio.paused && !userPaused && target > 0) play(false);
+    });
+  }
+
+  // Pausa si se cambia de pestaña o se bloquea el teléfono
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { wasPlayingBeforeHide = !audio.paused; audio.pause(); }
+    else if (wasPlayingBeforeHide && !userPaused) play(false);
+  });
+})();
