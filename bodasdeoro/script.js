@@ -31,12 +31,12 @@ const EVENT_DATE = new Date("2027-01-09T15:45:00-06:00");
  */
 const GALERIA = [
   { src: "assets/img/galeria/foto-04.jpg", alt: "Celestino e Irma: De gala, traje azul y vestido lila" },
+  { src: "assets/img/galeria/foto-boda.jpg", alt: "Celestino e Irma el día de su boda" },
   { src: "assets/img/galeria/foto-01.jpg", alt: "Celestino e Irma: En un jardín junto a una fuente" },
   { src: "assets/img/galeria/foto-02.jpg", alt: "Celestino e Irma: Tomados de la mano en un mirador" },
   { src: "assets/img/galeria/foto-03.jpg", alt: "Celestino e Irma: Paseando por el campo" },
   { src: "assets/img/galeria/foto-05.jpg", alt: "Celestino e Irma: Bajo un gran árbol en el parque" },
   { src: "assets/img/galeria/foto-06.jpg", alt: "Celestino e Irma: Retrato de gala en el pasillo" },
-  { src: "assets/img/galeria/foto-07.jpg", alt: "Celestino e Irma: Juntos en casa" },
   { src: "assets/img/galeria/foto-08.jpg", alt: "Celestino e Irma: En una terraza de la ciudad" },
   { src: "assets/img/galeria/foto-09.jpg", alt: "Celestino e Irma: Frente a la bandera en el Zócalo" },
   { src: "assets/img/galeria/foto-10.jpg", alt: "Celestino e Irma: En una iglesia de altar dorado" },

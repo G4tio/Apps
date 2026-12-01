@@ -295,8 +295,8 @@ section[id], [id="contenido"] { scroll-margin-top: calc(var(--nav-h) * .6); }
 }
 .hero__photo img {
   position: absolute;
-  width: 132.7%; max-width: none; height: auto;
-  left: -26%; top: -12.3%;
+  width: 100%; height: 100%; max-width: none;
+  left: 0; top: 0; object-fit: cover; object-position: center;
   transition: transform 1.2s var(--ease);
 }
 .hero__art:hover .hero__photo img { transform: scale(1.04); }
