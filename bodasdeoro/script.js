@@ -22,8 +22,9 @@ const EVENT_DATE = new Date("2027-01-09T15:45:00-06:00");
  * `color` es el tono del espacio vacío mientras no haya foto.
  */
 const GALERIA = [
+  // La primera foto siempre aparece primero; las demás se muestran en orden aleatorio.
+  { src: "assets/img/galeria/foto-boda-completa.jpg", alt: "Celestino e Irma el día de su boda" },
   { src: "assets/img/galeria/foto-04.jpg", alt: "Celestino e Irma: De gala, traje azul y vestido lila" },
-  { src: "assets/img/galeria/foto-boda.jpg", alt: "Celestino e Irma el día de su boda" },
   { src: "assets/img/galeria/foto-01.jpg", alt: "Celestino e Irma: En un jardín junto a una fuente" },
   { src: "assets/img/galeria/foto-02.jpg", alt: "Celestino e Irma: Tomados de la mano en un mirador" },
   { src: "assets/img/galeria/foto-03.jpg", alt: "Celestino e Irma: Paseando por el campo" },
@@ -196,6 +197,12 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     div.innerHTML = `${ICON}<span>${item.label || "Foto"}</span>`;
     return div;
   };
+
+  // Deja la primera foto fija y mezcla el resto (Fisher–Yates)
+  for (let i = GALERIA.length - 1; i > 1; i--) {
+    const j = 1 + Math.floor(Math.random() * i);
+    [GALERIA[i], GALERIA[j]] = [GALERIA[j], GALERIA[i]];
+  }
 
   // Construye la cuadrícula desde el arreglo GALERIA
   grid.innerHTML = "";
